@@ -17,6 +17,8 @@ class MainApp(ft.Container):
             on_open=self.open_file_dialog,
             on_new=self.create_new_file_dialog
         )
+        self.open_file_picker = None
+        self.save_file_picker = None
         
         self.content_area = ft.Row(
             controls=[self.editor_area, self.image_pane],
@@ -52,38 +54,45 @@ class MainApp(ft.Container):
         """Get the current text from the active editor tab"""
         return self.editor_area.get_current_tab_text()
     
+    def did_mount(self):
+        """Called when control is added to the page"""
+        super().did_mount()
+        # Create persistent file pickers
+        self.open_file_picker = ft.FilePicker(on_result=self._on_file_picked)
+        self.save_file_picker = ft.FilePicker(on_result=self._on_save_result)
+        self.page.overlay.extend([self.open_file_picker, self.save_file_picker])
+    
+    def _on_file_picked(self, e):
+        """Handle file selection for opening"""
+        if e.files:
+            file_path = e.files[0].path
+            file_name = e.files[0].name
+            self.editor_area.open_file(file_path, file_name)
+    
+    def _on_save_result(self, e):
+        """Handle file selection for saving new file"""
+        if e.path:
+            filename = e.path.split("/")[-1] if "/" in e.path else e.path
+            self.editor_area.add_new_tab(filename)
+            try:
+                with open(e.path, 'w') as f:
+                    f.write("")
+            except Exception as ex:
+                print(f"Error creating file: {ex}")
+    
     def open_file_dialog(self, e=None):
         """Show file picker to open an existing file"""
-        def on_file_picked(e):
-            if e.files:
-                file_path = e.files[0].path
-                file_name = e.files[0].name
-                self.editor_area.open_file(file_path, file_name)
-        
-        file_picker = ft.FilePicker(on_result=on_file_picked)
-        self.page.overlay.append(file_picker)
-        file_picker.pick_files(
-            allowed_extensions=["cir"],
-            file_type=ft.FilePickerFileType.CUSTOM
-        )
+        if self.open_file_picker:
+            self.open_file_picker.pick_files(
+                allowed_extensions=["cir"],
+                file_type=ft.FilePickerFileType.CUSTOM
+            )
     
     def create_new_file_dialog(self, e=None):
         """Show dialog to create a new file"""
-        def on_save_result(e):
-            if e.path:
-                filename = e.path.split("/")[-1] if "/" in e.path else e.path
-                self.editor_area.add_new_tab(filename)
-                # Create empty file
-                try:
-                    with open(e.path, 'w') as f:
-                        f.write("")
-                except Exception as ex:
-                    print(f"Error creating file: {ex}")
-        
-        file_picker = ft.FilePicker(on_result=on_save_result)
-        self.page.overlay.append(file_picker)
-        file_picker.save_file(
-            allowed_extensions=["cir"],
-            file_type=ft.FilePickerFileType.CUSTOM,
-            file_name="circuit.cir"
-        )
+        if self.save_file_picker:
+            self.save_file_picker.save_file(
+                allowed_extensions=["cir"],
+                file_type=ft.FilePickerFileType.CUSTOM,
+                file_name="circuit.cir"
+            )
