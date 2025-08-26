@@ -195,6 +195,11 @@ class MainApp(ft.Container):
             value=self.wizard_data["location"],
             read_only=True,
             border_color=ft.Colors.PRIMARY,
+            suffix=ft.IconButton(
+                icon=ft.Icons.FOLDER_OPEN,
+                tooltip="Browse",
+                on_click=lambda e: self._wizard_browse_location(wizard_dialog),
+            )
         )
         
         wizard_dialog = ft.AlertDialog(
@@ -237,11 +242,6 @@ class MainApp(ft.Container):
                     ft.Divider(),
                     self.name_field,
                     self.location_field,
-                    ft.ElevatedButton(
-                        "Browse Location",
-                        icon=ft.Icons.FOLDER_OPEN,
-                        on_click=lambda e: self._wizard_browse_location(wizard_dialog),
-                    ),
                 ], spacing=10),
                 padding=10,
             ),
