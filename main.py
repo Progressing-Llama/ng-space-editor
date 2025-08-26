@@ -1,3 +1,5 @@
+import subprocess
+
 import flet as ft
 from ui.main_app import MainApp
 
@@ -6,13 +8,12 @@ def on_run_clicked(app):
     """Callback function when run button is clicked"""
     print("Run button clicked!")
     # Example: Update with a sample image
-    # app.update_image("path/to/image.png")
+    subprocess.run(["ngspice_con", "-b", "-o", "sim.log", "prac_2.cir"])
+
+    app.update_image("my_plot.svg")
     
     # For demonstration, we'll just set some text
-    app.image_pane.image_control.content = ft.Text(
-        "Run function triggered - ready to load image!",
-        color=ft.Colors.GREEN
-    )
+    #app.image_pane.image_control.content = ft.Image("")
     app.image_pane.update()
 
 
