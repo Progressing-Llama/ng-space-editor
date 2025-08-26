@@ -11,6 +11,7 @@ class MainApp(ft.Container):
         self.on_run_callback = on_run_callback
         self.open_file_picker = open_file_picker
         self.save_file_picker = save_file_picker
+        self.current_working_dir = None
         
         self.editor_area = EditorArea()
         self.image_pane = ImagePane(on_close=self.close_image_pane)
@@ -68,6 +69,8 @@ class MainApp(ft.Container):
         if e.files:
             file_path = e.files[0].path
             file_name = e.files[0].name
+            import os
+            self.current_working_dir = os.path.dirname(file_path)
             self.editor_area.open_file(file_path, file_name)
     
     def _on_save_result(self, e):
@@ -75,6 +78,8 @@ class MainApp(ft.Container):
         if e.path:
             filename = e.path.split("/")[-1] if "/" in e.path else e.path
             self.editor_area.add_new_tab(filename)
+            import os
+            self.current_working_dir = os.path.dirname(e.path)
             try:
                 with open(e.path, 'w') as f:
                     f.write("")

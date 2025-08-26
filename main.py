@@ -11,9 +11,9 @@ def on_run_clicked(app):
     # Get the current editor text
     editor_text = app.get_editor_text()
     
-    # Get the directory from the current tab's file path (or use current dir)
+    # Use the directory from the last file operation or current dir
     import os
-    save_dir = os.getcwd()
+    save_dir = app.current_working_dir if app.current_working_dir else os.getcwd()
     
     # Save to a .cir file in the working directory
     circuit_file = os.path.join(save_dir, "circuit.cir")
