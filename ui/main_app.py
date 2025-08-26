@@ -3,6 +3,7 @@ from ui.taskbar import TaskBar
 from ui.editor_area import EditorArea
 from ui.image_pane import ImagePane
 
+import os
 
 class MainApp(ft.Container):
     def __init__(self, on_run_callback=None, open_file_picker=None, save_file_picker=None):
@@ -249,10 +250,13 @@ class MainApp(ft.Container):
                 ft.TextButton("Create", on_click=lambda e: self._wizard_create_file(wizard_dialog)),
             ],
         )
+
+        self.wizard_dialog = wizard_dialog
         
         self.page.dialog = wizard_dialog
         wizard_dialog.open = True
         self.page.update()
+        self.page.open(wizard_dialog)
     
     def _wizard_select_type(self, analysis_type):
         """Handle analysis type selection"""
@@ -264,6 +268,7 @@ class MainApp(ft.Container):
         self.wizard_dialog.content.content.controls[1].controls[1].border = ft.border.all(
             4 if analysis_type == "transient" else 2, ft.Colors.PRIMARY
         )
+        print("Pressed")
         self.wizard_dialog.update()
     
     def _wizard_browse_location(self, wizard_dialog):
@@ -290,7 +295,6 @@ class MainApp(ft.Container):
             filename += ".cir"
         
         if not location:
-            import os
             location = os.getcwd()
         
         filepath = os.path.join(location, filename)
