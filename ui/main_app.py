@@ -43,3 +43,10 @@ class MainApp(ft.Container):
     def update_image(self, image_path):
         """Update the image displayed in the image pane"""
         self.image_pane.set_image(image_path)
+    
+    def get_editor_text(self):
+        """Get the current text from the active editor tab"""
+        # Get the active tab's text field
+        active_tab = self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index]
+        text_field = active_tab.content
+        return text_field.value if hasattr(text_field, 'value') else ""

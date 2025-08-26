@@ -7,13 +7,18 @@ from ui.main_app import MainApp
 def on_run_clicked(app):
     """Callback function when run button is clicked"""
     print("Run button clicked!")
-    # Example: Update with a sample image
-    subprocess.run(["ngspice_con", "-b", "-o", "sim.log", "prac_2.cir"])
+    
+    # Get the current editor text
+    editor_text = app.get_editor_text()
+    
+    # Save to a .cir file
+    with open("circuit.cir", "w") as f:
+        f.write(editor_text)
+    
+    # Run ngspice with the circuit file
+    subprocess.run(["ngspice_con", "-b", "-o", "sim.log", "circuit.cir"])
 
     app.update_image("my_plot.svg")
-    
-    # For demonstration, we'll just set some text
-    #app.image_pane.image_control.content = ft.Image("")
     app.image_pane.update()
 
 
