@@ -6,7 +6,7 @@ class TaskBar(ft.Container):
         super().__init__()
         self.on_run = on_run
         self.height = 50
-        self.bgcolor = ft.colors.SURFACE
+        self.bgcolor = ft.Colors.SURFACE
         self.padding = ft.padding.only(left=10, top=5, bottom=5)
         
         self.content = ft.Row([
