@@ -19,11 +19,18 @@ class ImagePane(ft.Container):
         self.content = ft.Column([
             ft.Row([
                 ft.Text("Image Viewer", size=16, weight=ft.FontWeight.BOLD),
-                ft.IconButton(
-                    icon=ft.Icons.CLOSE,
-                    on_click=self.on_close,
-                    tooltip="Close image pane"
-                ),
+                ft.Row([
+                    ft.IconButton(
+                        icon=ft.Icons.DOWNLOAD,
+                        on_click=self.save_image,
+                        tooltip="Save Image"
+                    ),
+                    ft.IconButton(
+                        icon=ft.Icons.CLOSE,
+                        on_click=self.on_close,
+                        tooltip="Close image pane"
+                    ),
+                ])
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             self.image_control
         ])
@@ -40,6 +47,7 @@ class ImagePane(ft.Container):
     
     def set_image(self, image_path):
         """Update the image displayed in the pane"""
+        self.current_image_path = image_path
         self.image_control.content = ft.Image(
             src=image_path,
             width=self.width - 20,
@@ -47,5 +55,27 @@ class ImagePane(ft.Container):
             fit=ft.ImageFit.CONTAIN,
         )
         self.update()
+    
+    def save_image(self, e):
+        """Save the currently displayed image to a file"""
+        if not hasattr(self, 'current_image_path') or not self.current_image_path:
+            return
+            
+        def on_save_result(e):
+            if e.path:
+                try:
+                    import shutil
+                    shutil.copy2(self.current_image_path, e.path)
+                    print(f"Image saved to: {e.path}")
+                except Exception as ex:
+                    print(f"Error saving image: {ex}")
+        
+        file_picker = ft.FilePicker(on_result=on_save_result)
+        self.page.overlay.append(file_picker)
+        file_picker.save_file(
+            file_name="my_plot.svg",
+            allowed_extensions=["svg", "png", "jpg", "jpeg"],
+            file_type=ft.FilePickerFileType.CUSTOM
+        )
     
     
