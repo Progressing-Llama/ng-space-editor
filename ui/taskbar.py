@@ -11,7 +11,7 @@ class TaskBar(ft.Container):
         
         self.content = ft.Row([
             ft.IconButton(
-                icon=ft.icons.PLAY_ARROW,
+                icon=ft.Icons.PLAY_ARROW,
                 tooltip="Run",
                 on_click=self.on_run,
                 style=ft.ButtonStyle(

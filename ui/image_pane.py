@@ -14,7 +14,7 @@ class ImagePane(ft.Container):
             ft.Row([
                 ft.Text("Image Viewer", size=16, weight=ft.FontWeight.BOLD),
                 ft.IconButton(
-                    icon=ft.icons.CLOSE,
+                    icon=ft.Icons.CLOSE,
                     on_click=self.on_close,
                     tooltip="Close image pane"
                 ),
