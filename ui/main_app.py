@@ -271,7 +271,7 @@ class MainApp(ft.Container):
         def on_location_picked(e):
             if e.path:
                 self.wizard_data["location"] = e.path
-                wizard_dialog.content.content.controls[4].value = e.path
+                self.location_field.value = e.path
                 wizard_dialog.update()
         
         self.save_file_picker.on_result = on_location_picked
@@ -282,6 +282,10 @@ class MainApp(ft.Container):
         filename = self.name_field.value
         location = self.location_field.value
         
+        if not filename:
+            self.show_message("Please enter a filename")
+            return
+            
         if not filename.endswith(".cir"):
             filename += ".cir"
         
@@ -298,9 +302,9 @@ class MainApp(ft.Container):
                 f.write(template_content)
             self.current_working_dir = location
             self.editor_area.add_new_tab(filename, template_content)
-            print(f"File created: {filepath}")
+            self.show_message(f"File created: {filename}")
         except Exception as ex:
-            print(f"Error creating file: {ex}")
+            self.show_message(f"Error creating file: {ex}")
         
         self._close_wizard(wizard_dialog)
     
