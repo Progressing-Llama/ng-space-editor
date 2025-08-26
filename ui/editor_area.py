@@ -13,10 +13,13 @@ class EditorArea(ft.Container):
             expand=True,
         )
         
-        # Add initial empty tab
-        self.add_new_tab("Untitled")
-        
         self.content = self.tabs
+    
+    def did_mount(self):
+        """Called when control is added to the page"""
+        super().did_mount()
+        if not self.tabs.tabs:
+            self.add_new_tab("Untitled")
     
     def add_new_tab(self, filename, content=""):
         """Add a new tab with the given filename and content"""
@@ -32,7 +35,8 @@ class EditorArea(ft.Container):
         )
         self.tabs.tabs.append(new_tab)
         self.tabs.selected_index = len(self.tabs.tabs) - 1
-        self.update()
+        if self.page:  # Only update if control is already mounted
+            self.update()
     
     def open_file(self, filepath, filename):
         """Open a file in a new tab"""
