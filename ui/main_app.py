@@ -52,7 +52,7 @@ class MainApp(ft.Container):
         """Get the current text from the active editor tab"""
         return self.editor_area.get_current_tab_text()
     
-    def open_file_dialog(self):
+    def open_file_dialog(self, e=None):
         """Show file picker to open an existing file"""
         def on_file_picked(e):
             if e.files:
@@ -67,7 +67,7 @@ class MainApp(ft.Container):
             file_type=ft.FilePickerFileType.CUSTOM
         )
     
-    def create_new_file_dialog(self):
+    def create_new_file_dialog(self, e=None):
         """Show dialog to create a new file"""
         def on_save_result(e):
             if e.path:
