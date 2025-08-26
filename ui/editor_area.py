@@ -13,13 +13,26 @@ class EditorArea(ft.Container):
             expand=True,
         )
         
-        self.content = self.tabs
+        self.welcome_message = ft.Container(
+            content=ft.Column([
+                ft.Text("No files open", size=24, weight=ft.FontWeight.BOLD),
+                ft.Text("Create a new file or open an existing one to get started", size=16),
+            ], alignment=ft.MainAxisAlignment.CENTER),
+            alignment=ft.alignment.center,
+            expand=True,
+            visible=True
+        )
+        
+        self.content_area = ft.Stack([
+            self.welcome_message,
+            self.tabs
+        ], expand=True)
+        
+        self.content = self.content_area
     
     def did_mount(self):
         """Called when control is added to the page"""
         super().did_mount()
-        if not self.tabs.tabs:
-            self.add_new_tab("Untitled")
     
     def add_new_tab(self, filename, content=""):
         """Add a new tab with the given filename and content"""
@@ -35,6 +48,8 @@ class EditorArea(ft.Container):
         )
         self.tabs.tabs.append(new_tab)
         self.tabs.selected_index = len(self.tabs.tabs) - 1
+        self.welcome_message.visible = False
+        self.tabs.visible = True
         if self.page:  # Only update if control is already mounted
             self.update()
     
@@ -69,3 +84,33 @@ class EditorArea(ft.Container):
             text_field = active_tab.content
             return text_field.value if hasattr(text_field, 'value') else ""
         return ""
+    
+    def close_current_tab(self):
+        """Close the currently active tab"""
+        if self.tabs.tabs:
+            current_index = self.tabs.selected_index
+            self.tabs.tabs.pop(current_index)
+            
+            if self.tabs.tabs:
+                # Select the previous tab or first tab
+                new_index = max(0, current_index - 1)
+                self.tabs.selected_index = new_index
+            else:
+                # No tabs left, show welcome message
+                self.welcome_message.visible = True
+                self.tabs.visible = False
+            
+            if self.page:
+                self.update()
+    
+    def save_current_tab(self):
+        """Save the current tab's content"""
+        if not self.tabs.tabs:
+            return None
+            
+        active_tab = self.tabs.tabs[self.tabs.selected_index]
+        text_field = active_tab.content
+        
+        if hasattr(text_field, 'value'):
+            return text_field.value
+        return None

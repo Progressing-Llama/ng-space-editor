@@ -18,7 +18,9 @@ class MainApp(ft.Container):
         self.taskbar = TaskBar(
             on_run=self.handle_run,
             on_open=self.open_file_dialog,
-            on_new=self.create_new_file_dialog
+            on_new=self.create_new_file_dialog,
+            on_save=self.save_current_file,
+            on_close=self.close_current_tab
         )
         
         self.content_area = ft.Row(
@@ -54,6 +56,28 @@ class MainApp(ft.Container):
     def get_editor_text(self):
         """Get the current text from the active editor tab"""
         return self.editor_area.get_current_tab_text()
+    
+    def save_current_file(self, e=None):
+        """Save the current tab's content to its original file"""
+        import os
+        content = self.editor_area.save_current_tab()
+        if content is None:
+            return
+            
+        # For now, save to current working directory or prompt for save-as
+        save_dir = self.current_working_dir if self.current_working_dir else os.getcwd()
+        filepath = os.path.join(save_dir, "circuit.cir")
+        
+        try:
+            with open(filepath, 'w') as f:
+                f.write(content)
+            print(f"File saved to: {filepath}")
+        except Exception as e:
+            print(f"Error saving file: {e}")
+    
+    def close_current_tab(self, e=None):
+        """Close the current tab"""
+        self.editor_area.close_current_tab()
     
     def did_mount(self):
         """Called when control is added to the page"""
