@@ -179,6 +179,23 @@ class MainApp(ft.Container):
     
     def create_new_file_dialog(self, e=None):
         """Show wizard dialog for creating a new file"""
+        self.wizard_data = {"type": "dc", "name": "circuit.cir", "location": self.current_working_dir or ""}
+        
+        self.name_field = ft.TextField(
+            label="File Name",
+            hint_text="Enter circuit file name",
+            value=self.wizard_data["name"],
+            border_color=ft.Colors.PRIMARY,
+        )
+        
+        self.location_field = ft.TextField(
+            label="Location",
+            hint_text="Select save location",
+            value=self.wizard_data["location"],
+            read_only=True,
+            border_color=ft.Colors.PRIMARY,
+        )
+        
         wizard_dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text("Create New Circuit File"),
@@ -217,25 +234,14 @@ class MainApp(ft.Container):
                         ),
                     ], spacing=20),
                     ft.Divider(),
-                    ft.TextField(
-                        label="File Name",
-                        hint_text="Enter circuit file name",
-                        value="circuit.cir",
-                        border_color=ft.Colors.PRIMARY,
-                    ),
-                    ft.TextField(
-                        label="Location",
-                        hint_text="Select save location",
-                        value=self.current_working_dir or "",
-                        read_only=True,
-                        border_color=ft.Colors.PRIMARY,
-                    ),
+                    self.name_field,
+                    self.location_field,
                     ft.ElevatedButton(
                         "Browse Location",
                         icon=ft.Icons.FOLDER_OPEN,
                         on_click=lambda e: self._wizard_browse_location(wizard_dialog),
                     ),
-                ], spacing=10, scroll=ft.ScrollMode.AUTO),
+                ], spacing=10),
                 padding=10,
             ),
             actions=[
@@ -244,8 +250,6 @@ class MainApp(ft.Container):
             ],
         )
         
-        self.wizard_dialog = wizard_dialog
-        self.wizard_data = {"type": "dc", "name": "circuit.cir", "location": self.current_working_dir or ""}
         self.page.dialog = wizard_dialog
         wizard_dialog.open = True
         self.page.update()
@@ -253,6 +257,14 @@ class MainApp(ft.Container):
     def _wizard_select_type(self, analysis_type):
         """Handle analysis type selection"""
         self.wizard_data["type"] = analysis_type
+        # Update visual feedback
+        self.wizard_dialog.content.content.controls[1].controls[0].border = ft.border.all(
+            4 if analysis_type == "dc" else 2, ft.Colors.PRIMARY
+        )
+        self.wizard_dialog.content.content.controls[1].controls[1].border = ft.border.all(
+            4 if analysis_type == "transient" else 2, ft.Colors.PRIMARY
+        )
+        self.wizard_dialog.update()
     
     def _wizard_browse_location(self, wizard_dialog):
         """Browse for location in wizard"""
@@ -267,8 +279,8 @@ class MainApp(ft.Container):
     
     def _wizard_create_file(self, wizard_dialog):
         """Create file from wizard data"""
-        filename = self.wizard_dialog.content.content.controls[3].value
-        location = self.wizard_data["location"]
+        filename = self.name_field.value
+        location = self.location_field.value
         
         if not filename.endswith(".cir"):
             filename += ".cir"
