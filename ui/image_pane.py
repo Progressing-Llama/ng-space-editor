@@ -70,12 +70,13 @@ class ImagePane(ft.Container):
                 except Exception as ex:
                     print(f"Error saving image: {ex}")
         
-        file_picker = ft.FilePicker(on_result=on_save_result)
-        self.page.overlay.append(file_picker)
-        file_picker.save_file(
-            file_name="my_plot.svg",
-            allowed_extensions=["svg", "png", "jpg", "jpeg"],
-            file_type=ft.FilePickerFileType.CUSTOM
-        )
+        # Use the page's save file picker
+        if self.page and hasattr(self.page, 'save_file_picker'):
+            self.page.save_file_picker.on_result = on_save_result
+            self.page.save_file_picker.save_file(
+                file_name="my_plot.svg",
+                allowed_extensions=["svg", "png", "jpg", "jpeg"],
+                file_type=ft.FilePickerFileType.CUSTOM
+            )
     
     
