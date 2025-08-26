@@ -178,13 +178,167 @@ class MainApp(ft.Container):
             )
     
     def create_new_file_dialog(self, e=None):
-        """Show dialog to create a new file"""
-        if self.save_file_picker and self.page:
-            self.save_file_picker.save_file(
-                allowed_extensions=["cir"],
-                file_type=ft.FilePickerFileType.CUSTOM,
-                file_name="circuit.cir"
-            )
+        """Show wizard dialog for creating a new file"""
+        wizard_dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Create New Circuit File"),
+            content=ft.Container(
+                width=500,
+                content=ft.Column([
+                    ft.Text("Select Analysis Type:", size=16, weight=ft.FontWeight.BOLD),
+                    ft.Row([
+                        ft.Container(
+                            content=ft.Column([
+                                ft.Icon(ft.Icons.TRENDING_UP, size=30),
+                                ft.Text("DC Sweep", size=14, weight=ft.FontWeight.BOLD),
+                                ft.Text("Voltage/Current sweep analysis", size=12),
+                            ], alignment=ft.MainAxisAlignment.CENTER),
+                            padding=20,
+                            border=ft.border.all(2, ft.Colors.PRIMARY),
+                            border_radius=10,
+                            bgcolor=ft.Colors.PRIMARY_CONTAINER,
+                            on_click=lambda e: self._wizard_select_type("dc"),
+                            ink=True,
+                            expand=True,
+                        ),
+                        ft.Container(
+                            content=ft.Column([
+                                ft.Icon(ft.Icons.SCHEDULE, size=30),
+                                ft.Text("Transient", size=14, weight=ft.FontWeight.BOLD),
+                                ft.Text("Time domain analysis", size=12),
+                            ], alignment=ft.MainAxisAlignment.CENTER),
+                            padding=20,
+                            border=ft.border.all(2, ft.Colors.PRIMARY),
+                            border_radius=10,
+                            bgcolor=ft.Colors.PRIMARY_CONTAINER,
+                            on_click=lambda e: self._wizard_select_type("transient"),
+                            ink=True,
+                            expand=True,
+                        ),
+                    ], spacing=20),
+                    ft.Divider(),
+                    ft.TextField(
+                        label="File Name",
+                        hint_text="Enter circuit file name",
+                        value="circuit.cir",
+                        border_color=ft.Colors.PRIMARY,
+                    ),
+                    ft.TextField(
+                        label="Location",
+                        hint_text="Select save location",
+                        value=self.current_working_dir or "",
+                        read_only=True,
+                        border_color=ft.Colors.PRIMARY,
+                    ),
+                    ft.ElevatedButton(
+                        "Browse Location",
+                        icon=ft.Icons.FOLDER_OPEN,
+                        on_click=lambda e: self._wizard_browse_location(wizard_dialog),
+                    ),
+                ], spacing=10, scroll=ft.ScrollMode.AUTO),
+                padding=10,
+            ),
+            actions=[
+                ft.TextButton("Cancel", on_click=lambda e: self._close_wizard(wizard_dialog)),
+                ft.TextButton("Create", on_click=lambda e: self._wizard_create_file(wizard_dialog)),
+            ],
+        )
+        
+        self.wizard_dialog = wizard_dialog
+        self.wizard_data = {"type": "dc", "name": "circuit.cir", "location": self.current_working_dir or ""}
+        self.page.dialog = wizard_dialog
+        wizard_dialog.open = True
+        self.page.update()
+    
+    def _wizard_select_type(self, analysis_type):
+        """Handle analysis type selection"""
+        self.wizard_data["type"] = analysis_type
+    
+    def _wizard_browse_location(self, wizard_dialog):
+        """Browse for location in wizard"""
+        def on_location_picked(e):
+            if e.path:
+                self.wizard_data["location"] = e.path
+                wizard_dialog.content.content.controls[4].value = e.path
+                wizard_dialog.update()
+        
+        self.save_file_picker.on_result = on_location_picked
+        self.save_file_picker.get_directory_path()
+    
+    def _wizard_create_file(self, wizard_dialog):
+        """Create file from wizard data"""
+        filename = self.wizard_dialog.content.content.controls[3].value
+        location = self.wizard_data["location"]
+        
+        if not filename.endswith(".cir"):
+            filename += ".cir"
+        
+        if not location:
+            import os
+            location = os.getcwd()
+        
+        filepath = os.path.join(location, filename)
+        
+        try:
+            # Create template content based on analysis type
+            template_content = self._get_analysis_template(self.wizard_data["type"])
+            with open(filepath, 'w') as f:
+                f.write(template_content)
+            self.current_working_dir = location
+            self.editor_area.add_new_tab(filename, template_content)
+            print(f"File created: {filepath}")
+        except Exception as ex:
+            print(f"Error creating file: {ex}")
+        
+        self._close_wizard(wizard_dialog)
+    
+    def _get_analysis_template(self, analysis_type):
+        """Get template content for analysis type"""
+        if analysis_type == "dc":
+            return """* DC Sweep Analysis
+* Title: DC Sweep Circuit
+
+* Voltage source
+V1 1 0 DC 5
+
+* Resistor
+R1 1 2 1k
+R2 2 0 1k
+
+* DC sweep command
+.DC V1 0 5 0.1
+
+* Output commands
+.print DC V(2)
+.plot DC V(2)
+
+.end
+"""
+        else:  # transient
+            return """* Transient Analysis
+* Title: Transient Circuit
+
+* Voltage source
+V1 1 0 PULSE(0 5 1m 1m 1m 5m 10m)
+
+* RC circuit
+R1 1 2 1k
+C1 2 0 1u
+
+* Transient analysis
+.tran 0.1m 20m
+
+* Output commands
+.print TRAN V(2)
+.plot TRAN V(2)
+
+.end
+"""
+    
+    def _close_wizard(self, wizard_dialog):
+        """Close the wizard dialog"""
+        wizard_dialog.open = False
+        self.page.update()
     
     def show_message(self, message):
         """Display a message to the user"""
