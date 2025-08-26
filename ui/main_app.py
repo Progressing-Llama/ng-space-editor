@@ -4,7 +4,7 @@ from ui.editor_area import EditorArea
 from ui.image_pane import ImagePane
 
 
-class MainApp(ft.UserControl):
+class MainApp(ft.Control):
     def __init__(self):
         super().__init__()
         self.taskbar = None
