@@ -2,13 +2,14 @@ import flet as ft
 
 
 class TaskBar(ft.Container):
-    def __init__(self, on_run, on_open, on_new, on_save, on_close):
+    def __init__(self, on_run, on_open, on_new, on_save, on_close, on_console):
         super().__init__()
         self.on_run = on_run
         self.on_open = on_open
         self.on_new = on_new
         self.on_save = on_save
         self.on_close = on_close
+        self.on_console = on_console
         self.height = 50
         self.bgcolor = ft.Colors.PRIMARY_CONTAINER
         self.padding = ft.padding.only(left=10, top=5, bottom=5)
@@ -42,6 +43,14 @@ class TaskBar(ft.Container):
                 icon=ft.Icons.CLOSE,
                 tooltip="Close Tab",
                 on_click=self.on_close,
+                style=ft.ButtonStyle(
+                    color=ft.Colors.ON_PRIMARY_CONTAINER,
+                ),
+            ),
+            ft.IconButton(
+                icon=ft.Icons.TERMINAL,
+                tooltip="Toggle Console",
+                on_click=self.on_console,
                 style=ft.ButtonStyle(
                     color=ft.Colors.ON_PRIMARY_CONTAINER,
                 ),

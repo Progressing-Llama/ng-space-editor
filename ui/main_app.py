@@ -20,7 +20,8 @@ class MainApp(ft.Container):
             on_open=self.open_file_dialog,
             on_new=self.create_new_file_dialog,
             on_save=self.save_current_file,
-            on_close=self.close_current_tab
+            on_close=self.close_current_tab,
+            on_console=self.toggle_console
         )
         
         self.content_area = ft.Row(
@@ -41,10 +42,8 @@ class MainApp(ft.Container):
             max_lines=10
         )
         
-        self.content = ft.Column(
-            controls=[
-                self.taskbar,
-                self.content_area,
+        self.console_container = ft.Container(
+            content=ft.Column([
                 ft.Divider(height=1),
                 self.console_header,
                 ft.Container(
@@ -52,13 +51,23 @@ class MainApp(ft.Container):
                     height=200,
                     padding=ft.padding.symmetric(horizontal=10)
                 )
+            ]),
+            visible=False  # Console closed by default
+        )
+        
+        self.content = ft.Column(
+            controls=[
+                self.taskbar,
+                self.content_area,
+                self.console_container
             ],
             expand=True,
         )
     
     def handle_run(self, e):
-        """Handle run button click - show image pane and trigger callback"""
+        """Handle run button click - show image pane, console and trigger callback"""
         self.show_image_pane(e)
+        self.console_container.visible = True
         if self.on_run_callback:
             self.on_run_callback(self)
     
@@ -80,6 +89,12 @@ class MainApp(ft.Container):
         """Update the console with header and output"""
         self.console_header.value = header_text
         self.console_output.value = console_text
+        self.console_container.visible = True
+        self.update()
+    
+    def toggle_console(self, e=None):
+        """Toggle console visibility"""
+        self.console_container.visible = not self.console_container.visible
         self.update()
     
     def get_editor_text(self):
