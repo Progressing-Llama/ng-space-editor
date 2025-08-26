@@ -15,7 +15,7 @@ class EditorArea(ft.Container):
                     content=ft.TextField(
                         multiline=True,
                         expand=True,
-                        border_color=ft.colors.TRANSPARENT,
+                        border_color=ft.Colors.TRANSPARENT,
                         content_padding=10,
                     )
                 ),

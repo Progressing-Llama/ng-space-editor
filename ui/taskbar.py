@@ -15,7 +15,7 @@ class TaskBar(ft.Container):
                 tooltip="Run",
                 on_click=self.on_run,
                 style=ft.ButtonStyle(
-                    color=ft.colors.PRIMARY,
+                    color=ft.Colors.PRIMARY,
                 ),
             ),
         ], alignment=ft.MainAxisAlignment.START)

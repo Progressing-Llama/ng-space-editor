@@ -7,7 +7,7 @@ class ImagePane(ft.Container):
         self.on_close = on_close
         self.width = 0
         self.visible = False
-        self.bgcolor = ft.colors.SURFACE_VARIANT
+        self.bgcolor = ft.Colors.SURFACE_VARIANT
         self.padding = 10
         
         self.content = ft.Column([
@@ -20,7 +20,7 @@ class ImagePane(ft.Container):
                 ),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             ft.Container(
-                content=ft.Text("No image loaded", color=ft.colors.GREY_400),
+                content=ft.Text("No image loaded", color=ft.Colors.GREY_400),
                 alignment=ft.alignment.center,
                 expand=True,
             )
