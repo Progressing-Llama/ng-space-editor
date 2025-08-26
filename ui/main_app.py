@@ -137,6 +137,14 @@ class MainApp(ft.Container):
         if e.files:
             file_path = e.files[0].path
             file_name = e.files[0].name
+            
+            # Check if file is already open
+            for tab in self.editor_area.tabs.tabs:
+                if tab.text == file_name:
+                    # File already open, show message
+                    self.show_message(f"File '{file_name}' is already open!")
+                    return
+            
             import os
             self.current_working_dir = os.path.dirname(file_path)
             self.editor_area.open_file(file_path, file_name)
@@ -170,3 +178,14 @@ class MainApp(ft.Container):
                 file_type=ft.FilePickerFileType.CUSTOM,
                 file_name="circuit.cir"
             )
+    
+    def show_message(self, message):
+        """Display a message to the user"""
+        if self.page:
+            snack_bar = ft.SnackBar(
+                content=ft.Text(message),
+                duration=3000
+            )
+            self.page.snack_bar = snack_bar
+            snack_bar.open = True
+            self.page.update()
