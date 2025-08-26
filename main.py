@@ -11,14 +11,24 @@ def on_run_clicked(app):
     # Get the current editor text
     editor_text = app.get_editor_text()
     
-    # Save to a .cir file
-    with open("circuit.cir", "w") as f:
+    # Get the directory from the current tab's file path (or use current dir)
+    import os
+    save_dir = os.getcwd()
+    
+    # Save to a .cir file in the working directory
+    circuit_file = os.path.join(save_dir, "circuit.cir")
+    with open(circuit_file, "w") as f:
         f.write(editor_text)
     
-    # Run ngspice with the circuit file
-    subprocess.run(["ngspice_con", "-b", "-o", "sim.log", "circuit.cir"])
+    # Run ngspice with the circuit file in the working directory
+    subprocess.run(
+        ["ngspice_con", "-b", "-o", "sim.log", "circuit.cir"],
+        cwd=save_dir
+    )
 
-    app.update_image("my_plot.svg")
+    # Look for the image in the working directory
+    image_path = os.path.join(save_dir, "my_plot.svg")
+    app.update_image(image_path)
     app.image_pane.update()
 
 
