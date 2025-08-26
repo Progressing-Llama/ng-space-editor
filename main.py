@@ -15,6 +15,15 @@ def on_run_clicked(app):
     # Use the directory from the last file operation or current dir
     save_dir = app.current_working_dir if app.current_working_dir else os.getcwd()
     
+    # Delete existing log and output image
+    log_file = os.path.join(save_dir, "sim.log")
+    image_file = os.path.join(save_dir, "my_plot.svg")
+    
+    if os.path.exists(log_file):
+        os.remove(log_file)
+    if os.path.exists(image_file):
+        os.remove(image_file)
+    
     # Save to a .cir file in the working directory
     circuit_file = os.path.join(save_dir, "circuit.cir")
     with open(circuit_file, "w") as f:
@@ -35,21 +44,32 @@ def on_run_clicked(app):
     runtime = end_time - start_time
     
     # Read the simulation log
-    log_file = os.path.join(save_dir, "sim.log")
     console_text = ""
+    log_found = True
     try:
         with open(log_file, 'r') as f:
             console_text = f.read()
     except FileNotFoundError:
         console_text = "Simulation log file not found"
+        log_found = False
+        app.show_message("Error: sim.log file not found")
     
     # Update console with header and output
     header_text = f"Run started: {start_time_str} | Runtime: {runtime.total_seconds():.2f}s"
     app.update_console(header_text, console_text)
     
     # Look for the image in the working directory
-    image_path = os.path.join(save_dir, "my_plot.svg")
-    app.update_image(image_path)
+    image_found = True
+    try:
+        if os.path.exists(image_file):
+            app.update_image(image_file)
+        else:
+            image_found = False
+            if log_found:  # Only show image error if log was found
+                app.show_message("Error: Output image (my_plot.svg) not found")
+    except Exception as e:
+        app.show_message(f"Error loading image: {str(e)}")
+    
     app.image_pane.update()
 
 
