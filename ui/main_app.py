@@ -25,7 +25,7 @@ class MainApp(ft.Container):
     
     def show_image_pane(self, e):
         """Show the image pane taking 50% of screen width"""
-        self.image_pane.show(int(self.page.window_width * 0.5))
+        self.image_pane.show(int(self.page.width * 0.5))
         self.image_pane.update()
     
     def close_image_pane(self, e):
