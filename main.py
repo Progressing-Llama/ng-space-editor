@@ -28,7 +28,16 @@ def main(page: ft.Page):
     page.window_min_width = 800
     page.window_min_height = 600
     
-    app = MainApp(on_run_callback=on_run_clicked)
+    # Create file pickers at page level
+    open_file_picker = ft.FilePicker()
+    save_file_picker = ft.FilePicker()
+    page.overlay.extend([open_file_picker, save_file_picker])
+    
+    app = MainApp(
+        on_run_callback=on_run_clicked,
+        open_file_picker=open_file_picker,
+        save_file_picker=save_file_picker
+    )
     page.add(app)
 
 

@@ -5,10 +5,12 @@ from ui.image_pane import ImagePane
 
 
 class MainApp(ft.Container):
-    def __init__(self, on_run_callback=None):
+    def __init__(self, on_run_callback=None, open_file_picker=None, save_file_picker=None):
         super().__init__()
         self.expand = True
         self.on_run_callback = on_run_callback
+        self.open_file_picker = open_file_picker
+        self.save_file_picker = save_file_picker
         
         self.editor_area = EditorArea()
         self.image_pane = ImagePane(on_close=self.close_image_pane)
@@ -17,8 +19,6 @@ class MainApp(ft.Container):
             on_open=self.open_file_dialog,
             on_new=self.create_new_file_dialog
         )
-        self.open_file_picker = None
-        self.save_file_picker = None
         
         self.content_area = ft.Row(
             controls=[self.editor_area, self.image_pane],
@@ -57,10 +57,11 @@ class MainApp(ft.Container):
     def did_mount(self):
         """Called when control is added to the page"""
         super().did_mount()
-        # Create persistent file pickers
-        self.open_file_picker = ft.FilePicker(on_result=self._on_file_picked)
-        self.save_file_picker = ft.FilePicker(on_result=self._on_save_result)
-        self.page.overlay.extend([self.open_file_picker, self.save_file_picker])
+        # Set up file pickers if provided
+        if self.open_file_picker:
+            self.open_file_picker.on_result = self._on_file_picked
+        if self.save_file_picker:
+            self.save_file_picker.on_result = self._on_save_result
     
     def _on_file_picked(self, e):
         """Handle file selection for opening"""
@@ -82,7 +83,7 @@ class MainApp(ft.Container):
     
     def open_file_dialog(self, e=None):
         """Show file picker to open an existing file"""
-        if self.open_file_picker:
+        if self.open_file_picker and self.page:
             self.open_file_picker.pick_files(
                 allowed_extensions=["cir"],
                 file_type=ft.FilePickerFileType.CUSTOM
@@ -90,7 +91,7 @@ class MainApp(ft.Container):
     
     def create_new_file_dialog(self, e=None):
         """Show dialog to create a new file"""
-        if self.save_file_picker:
+        if self.save_file_picker and self.page:
             self.save_file_picker.save_file(
                 allowed_extensions=["cir"],
                 file_type=ft.FilePickerFileType.CUSTOM,
