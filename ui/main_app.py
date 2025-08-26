@@ -180,19 +180,19 @@ class MainApp(ft.Container):
     
     def create_new_file_dialog(self, e=None):
         """Show wizard dialog for creating a new file"""
-        self.wizard_data = {"type": "dc", "name": "circuit.cir", "location": self.current_working_dir or ""}
+        self.wizard_data = {"type": None, "name": "circuit.cir", "location": self.current_working_dir or ""}
         
         self.name_field = ft.TextField(
             label="File Name",
             hint_text="Enter circuit file name",
-            value=self.wizard_data["name"],
+            value="circuit.cir",
             border_color=ft.Colors.PRIMARY,
         )
         
         self.location_field = ft.TextField(
             label="Location",
             hint_text="Select save location",
-            value=self.wizard_data["location"],
+            value=self.current_working_dir or "",
             read_only=True,
             border_color=ft.Colors.PRIMARY,
             suffix=ft.IconButton(
@@ -202,47 +202,49 @@ class MainApp(ft.Container):
             )
         )
         
+        self.type_dc = ft.Container(
+            content=ft.Column([
+                ft.Icon(ft.Icons.TRENDING_UP, size=30),
+                ft.Text("DC Sweep", size=14, weight=ft.FontWeight.BOLD),
+                ft.Text("Voltage/Current sweep analysis", size=12),
+            ], alignment=ft.MainAxisAlignment.CENTER),
+            padding=20,
+            border=ft.border.all(2, ft.Colors.PRIMARY),
+            border_radius=10,
+            bgcolor=ft.Colors.PRIMARY_CONTAINER,
+            on_click=lambda e: self._wizard_select_type("dc"),
+            ink=True,
+            expand=True,
+        )
+        
+        self.type_transient = ft.Container(
+            content=ft.Column([
+                ft.Icon(ft.Icons.SCHEDULE, size=30),
+                ft.Text("Transient", size=14, weight=ft.FontWeight.BOLD),
+                ft.Text("Time domain analysis", size=12),
+            ], alignment=ft.MainAxisAlignment.CENTER),
+            padding=20,
+            border=ft.border.all(2, ft.Colors.PRIMARY),
+            border_radius=10,
+            bgcolor=ft.Colors.PRIMARY_CONTAINER,
+            on_click=lambda e: self._wizard_select_type("transient"),
+            ink=True,
+            expand=True,
+        )
+        
         wizard_dialog = ft.AlertDialog(
             modal=True,
             title=ft.Text("Create New Circuit File"),
             content=ft.Container(
                 width=500,
                 content=ft.Column([
-                    ft.Text("Select Analysis Type:", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Row([
-                        ft.Container(
-                            content=ft.Column([
-                                ft.Icon(ft.Icons.TRENDING_UP, size=30),
-                                ft.Text("DC Sweep", size=14, weight=ft.FontWeight.BOLD),
-                                ft.Text("Voltage/Current sweep analysis", size=12),
-                            ], alignment=ft.MainAxisAlignment.CENTER),
-                            padding=20,
-                            border=ft.border.all(2, ft.Colors.PRIMARY),
-                            border_radius=10,
-                            bgcolor=ft.Colors.PRIMARY_CONTAINER,
-                            on_click=lambda e: self._wizard_select_type("dc"),
-                            ink=True,
-                            expand=True,
-                        ),
-                        ft.Container(
-                            content=ft.Column([
-                                ft.Icon(ft.Icons.SCHEDULE, size=30),
-                                ft.Text("Transient", size=14, weight=ft.FontWeight.BOLD),
-                                ft.Text("Time domain analysis", size=12),
-                            ], alignment=ft.MainAxisAlignment.CENTER),
-                            padding=20,
-                            border=ft.border.all(2, ft.Colors.PRIMARY),
-                            border_radius=10,
-                            bgcolor=ft.Colors.PRIMARY_CONTAINER,
-                            on_click=lambda e: self._wizard_select_type("transient"),
-                            ink=True,
-                            expand=True,
-                        ),
-                    ], spacing=20),
-                    ft.Divider(),
+                    ft.Text("File Details", size=16, weight=ft.FontWeight.BOLD),
                     self.name_field,
                     self.location_field,
-                ], spacing=10),
+                    ft.Divider(),
+                    ft.Text("Select Analysis Type:", size=16, weight=ft.FontWeight.BOLD),
+                    ft.Row([self.type_dc, self.type_transient], spacing=20),
+                ], spacing=10, tight=True),
                 padding=10,
             ),
             actions=[
@@ -262,13 +264,8 @@ class MainApp(ft.Container):
         """Handle analysis type selection"""
         self.wizard_data["type"] = analysis_type
         # Update visual feedback
-        self.wizard_dialog.content.content.controls[1].controls[0].border = ft.border.all(
-            4 if analysis_type == "dc" else 2, ft.Colors.PRIMARY
-        )
-        self.wizard_dialog.content.content.controls[1].controls[1].border = ft.border.all(
-            4 if analysis_type == "transient" else 2, ft.Colors.PRIMARY
-        )
-        print("Pressed")
+        self.type_dc.border = ft.border.all(4 if analysis_type == "dc" else 2, ft.Colors.PRIMARY)
+        self.type_transient.border = ft.border.all(4 if analysis_type == "transient" else 2, ft.Colors.PRIMARY)
         self.wizard_dialog.update()
     
     def _wizard_browse_location(self, wizard_dialog):
@@ -291,11 +288,16 @@ class MainApp(ft.Container):
             self.show_message("Please enter a filename")
             return
             
+        if not self.wizard_data["type"]:
+            self.show_message("Please select an analysis type")
+            return
+            
+        if not location:
+            self.show_message("Please select a save location")
+            return
+            
         if not filename.endswith(".cir"):
             filename += ".cir"
-        
-        if not location:
-            location = os.getcwd()
         
         filepath = os.path.join(location, filename)
         
