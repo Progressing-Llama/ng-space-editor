@@ -108,9 +108,16 @@ class MainApp(ft.Container):
         if content is None:
             return
             
-        # For now, save to current working directory or prompt for save-as
+        # Get current tab filename
+        if not self.editor_area.tabs.tabs:
+            return
+            
+        current_tab = self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index]
+        filename = current_tab.text
+        
+        # Use the directory from the last file operation or current dir
         save_dir = self.current_working_dir if self.current_working_dir else os.getcwd()
-        filepath = os.path.join(save_dir, "circuit.cir")
+        filepath = os.path.join(save_dir, filename)
         
         try:
             with open(filepath, 'w') as f:

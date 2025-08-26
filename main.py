@@ -24,8 +24,14 @@ def on_run_clicked(app):
     if os.path.exists(image_file):
         os.remove(image_file)
     
-    # Save to a .cir file in the working directory
-    circuit_file = os.path.join(save_dir, "circuit.cir")
+    # Get current tab filename or use default
+    import os
+    current_tab_name = "circuit.cir"
+    if app.editor_area.tabs.tabs:
+        current_tab = app.editor_area.tabs.tabs[app.editor_area.tabs.selected_index]
+        current_tab_name = current_tab.text
+    
+    circuit_file = os.path.join(save_dir, current_tab_name)
     with open(circuit_file, "w") as f:
         f.write(editor_text)
     
@@ -35,7 +41,7 @@ def on_run_clicked(app):
     
     # Run ngspice with the circuit file in the working directory
     subprocess.run(
-        ["ngspice_con", "-b", "-o", "sim.log", "circuit.cir"],
+        ["ngspice_con", "-b", "-o", "sim.log", current_tab_name],
         cwd=save_dir
     )
     
