@@ -16,19 +16,6 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
-        self.console_header = ft.Text("", size=12, weight=ft.FontWeight.BOLD)
-        self.console_output = ft.TextField(
-            value="",
-            multiline=True,
-            expand=True,
-            read_only=True,
-            border_color=ft.Colors.OUTLINE,
-            bgcolor=ft.Colors.SURFACE,
-            text_style=ft.TextStyle(font_family="monospace"),
-            min_lines=5,
-            max_lines=10
-        )
-        
         self.content = ft.Column([
             ft.Row([
                 ft.Text("Image Viewer", size=16, weight=ft.FontWeight.BOLD),
@@ -38,10 +25,7 @@ class ImagePane(ft.Container):
                     tooltip="Close image pane"
                 ),
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-            self.image_control,
-            ft.Divider(),
-            self.console_header,
-            self.console_output
+            self.image_control
         ])
     
     def show(self, width):
@@ -64,8 +48,4 @@ class ImagePane(ft.Container):
         )
         self.update()
     
-    def update_console(self, header_text, console_text):
-        """Update the console with header and output"""
-        self.console_header.value = header_text
-        self.console_output.value = console_text
-        self.update()
+    

@@ -28,8 +28,31 @@ class MainApp(ft.Container):
             expand=True,
         )
         
+        self.console_header = ft.Text("", size=12, weight=ft.FontWeight.BOLD)
+        self.console_output = ft.TextField(
+            value="",
+            multiline=True,
+            expand=True,
+            read_only=True,
+            border_color=ft.Colors.OUTLINE,
+            bgcolor=ft.Colors.SURFACE,
+            text_style=ft.TextStyle(font_family="monospace"),
+            min_lines=5,
+            max_lines=10
+        )
+        
         self.content = ft.Column(
-            controls=[self.taskbar, self.content_area],
+            controls=[
+                self.taskbar,
+                self.content_area,
+                ft.Divider(height=1),
+                self.console_header,
+                ft.Container(
+                    content=self.console_output,
+                    height=200,
+                    padding=ft.padding.symmetric(horizontal=10)
+                )
+            ],
             expand=True,
         )
     
@@ -52,6 +75,12 @@ class MainApp(ft.Container):
     def update_image(self, image_path):
         """Update the image displayed in the image pane"""
         self.image_pane.set_image(image_path)
+    
+    def update_console(self, header_text, console_text):
+        """Update the console with header and output"""
+        self.console_header.value = header_text
+        self.console_output.value = console_text
+        self.update()
     
     def get_editor_text(self):
         """Get the current text from the active editor tab"""

@@ -45,7 +45,7 @@ def on_run_clicked(app):
     
     # Update console with header and output
     header_text = f"Run started: {start_time_str} | Runtime: {runtime.total_seconds():.2f}s"
-    app.image_pane.update_console(header_text, console_text)
+    app.update_console(header_text, console_text)
     
     # Look for the image in the working directory
     image_path = os.path.join(save_dir, "my_plot.svg")
