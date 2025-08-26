@@ -12,7 +12,11 @@ class MainApp(ft.Container):
         
         self.editor_area = EditorArea()
         self.image_pane = ImagePane(on_close=self.close_image_pane)
-        self.taskbar = TaskBar(on_run=self.handle_run)
+        self.taskbar = TaskBar(
+            on_run=self.handle_run,
+            on_open=self.open_file_dialog,
+            on_new=self.create_new_file_dialog
+        )
         
         self.content_area = ft.Row(
             controls=[self.editor_area, self.image_pane],
@@ -46,7 +50,40 @@ class MainApp(ft.Container):
     
     def get_editor_text(self):
         """Get the current text from the active editor tab"""
-        # Get the active tab's text field
-        active_tab = self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index]
-        text_field = active_tab.content
-        return text_field.value if hasattr(text_field, 'value') else ""
+        return self.editor_area.get_current_tab_text()
+    
+    def open_file_dialog(self):
+        """Show file picker to open an existing file"""
+        def on_file_picked(e):
+            if e.files:
+                file_path = e.files[0].path
+                file_name = e.files[0].name
+                self.editor_area.open_file(file_path, file_name)
+        
+        file_picker = ft.FilePicker(on_result=on_file_picked)
+        self.page.overlay.append(file_picker)
+        file_picker.pick_files(
+            allowed_extensions=["cir"],
+            file_type=ft.FilePickerFileType.CUSTOM
+        )
+    
+    def create_new_file_dialog(self):
+        """Show dialog to create a new file"""
+        def on_save_result(e):
+            if e.path:
+                filename = e.path.split("/")[-1] if "/" in e.path else e.path
+                self.editor_area.add_new_tab(filename)
+                # Create empty file
+                try:
+                    with open(e.path, 'w') as f:
+                        f.write("")
+                except Exception as ex:
+                    print(f"Error creating file: {ex}")
+        
+        file_picker = ft.FilePicker(on_result=on_save_result)
+        self.page.overlay.append(file_picker)
+        file_picker.save_file(
+            allowed_extensions=["cir"],
+            file_type=ft.FilePickerFileType.CUSTOM,
+            file_name="circuit.cir"
+        )
