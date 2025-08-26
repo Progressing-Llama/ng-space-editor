@@ -23,7 +23,7 @@ class ImagePane(ft.Container):
             expand=True,
             read_only=True,
             border_color=ft.Colors.OUTLINE,
-            bgcolor=ft.Colors.SURFACE_VARIANT,
+            bgcolor=ft.Colors.SURFACE,
             text_style=ft.TextStyle(font_family="monospace"),
             min_lines=5,
             max_lines=10
