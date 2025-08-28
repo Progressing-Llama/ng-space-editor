@@ -65,8 +65,27 @@ class ImagePane(ft.Container):
             if e.path:
                 try:
                     import shutil
-                    shutil.copy2(self.current_image_path, e.path)
-                    print(f"Image saved to: {e.path}")
+                    import os
+                    
+                    # Check if saving as PNG and source is SVG
+                    if e.path.lower().endswith('.png') and self.current_image_path.lower().endswith('.svg'):
+                        try:
+                            import cairosvg
+                            cairosvg.svg2png(url=self.current_image_path, write_to=e.path)
+                            print(f"Image converted from SVG to PNG and saved to: {e.path}")
+                        except ImportError:
+                            print("cairosvg not installed. Please install with: pip install cairosvg")
+                            shutil.copy2(self.current_image_path, e.path)
+                            print(f"SVG saved as-is to: {e.path}")
+                        except Exception as ex:
+                            print(f"Error converting SVG to PNG: {ex}")
+                            shutil.copy2(self.current_image_path, e.path)
+                            print(f"SVG saved as-is to: {e.path}")
+                    else:
+                        # Direct copy for same format or non-SVG sources
+                        shutil.copy2(self.current_image_path, e.path)
+                        print(f"Image saved to: {e.path}")
+                        
                 except Exception as ex:
                     print(f"Error saving image: {ex}")
         
@@ -74,7 +93,7 @@ class ImagePane(ft.Container):
         if self.page and hasattr(self.page, 'save_file_picker'):
             self.page.save_file_picker.on_result = on_save_result
             self.page.save_file_picker.save_file(
-                file_name="my_plot.svg",
+                file_name="my_plot.png",
                 allowed_extensions=["svg", "png", "jpg", "jpeg"],
                 file_type=ft.FilePickerFileType.CUSTOM
             )
