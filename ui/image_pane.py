@@ -26,6 +26,21 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
+        # Plotly container for data visualization
+        self.plotly_control = ft.Container(
+            content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
+            alignment=ft.alignment.center,
+            expand=True,
+            visible=False
+        )
+        
+        # Toggle switch for image/plot view
+        self.view_toggle = ft.Switch(
+            label="Show Plot",
+            value=False,
+            on_change=self._toggle_view
+        )
+        
         # Resize handle positioned on the left edge
         self.resize_handle = ft.GestureDetector(
             mouse_cursor=ft.MouseCursor.RESIZE_LEFT,
@@ -45,6 +60,7 @@ class ImagePane(ft.Container):
             ft.Row([
                 ft.Text("Image Viewer", size=16, weight=ft.FontWeight.BOLD),
                 ft.Row([
+                    self.view_toggle,
                     ft.IconButton(
                         icon=ft.Icons.DOWNLOAD,
                         on_click=self.save_image,
@@ -57,7 +73,8 @@ class ImagePane(ft.Container):
                     ),
                 ])
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-            self.image_control
+            self.image_control,
+            self.plotly_control
         ])
         
         self.content = ft.Row([
@@ -87,6 +104,85 @@ class ImagePane(ft.Container):
             fit=ft.ImageFit.CONTAIN,
         )
         self.update()
+    
+    def _toggle_view(self, e):
+        """Toggle between image view and plotly view"""
+        show_plot = e.control.value
+        
+        if show_plot:
+            self.image_control.visible = False
+            self.plotly_control.visible = True
+            self._load_plotly_data()
+        else:
+            self.image_control.visible = True
+            self.plotly_control.visible = False
+        
+        self.update()
+    
+    def _load_plotly_data(self):
+        """Load and display simulation data from CSV file"""
+        import os
+        import pandas as pd
+        
+        try:
+            # Look for simulation_results.csv in current directory
+            csv_path = "simulation_results.csv"
+            if not os.path.exists(csv_path):
+                self.plotly_control.content = ft.Text(
+                    "No simulation_results.csv found", 
+                    color=ft.Colors.ON_SURFACE
+                )
+                return
+            
+            # Read CSV data
+            df = pd.read_csv(csv_path)
+            
+            # Create a simple plot using Plotly
+            import plotly.graph_objects as go
+            from plotly.subplots import make_subplots
+            
+            # Create figure with subplots
+            fig = make_subplots(rows=1, cols=1)
+            
+            # Add traces for each numeric column
+            numeric_cols = df.select_dtypes(include=['float64', 'int64']).columns
+            for col in numeric_cols:
+                if col != df.columns[0]:  # Skip the first column (likely time/frequency)
+                    fig.add_trace(
+                        go.Scatter(
+                            x=df[df.columns[0]],
+                            y=df[col],
+                            mode='lines',
+                            name=col
+                        )
+                    )
+            
+            fig.update_layout(
+                title='Simulation Results',
+                xaxis_title=df.columns[0],
+                yaxis_title='Values',
+                template='plotly_dark',
+                height=400
+            )
+            
+            # Convert to HTML and display in web view
+            html_content = fig.to_html(include_plotlyjs='cdn')
+            
+            self.plotly_control.content = ft.WebView(
+                html_content,
+                expand=True
+            )
+            
+        except ImportError:
+            self.plotly_control.content = ft.Text(
+                "Plotly not installed. Run: pip install plotly pandas",
+                color=ft.Colors.ON_SURFACE
+            )
+        except Exception as e:
+            self.plotly_control.content = ft.Text(
+                f"Error loading plot: {str(e)}",
+                color=ft.Colors.ON_SURFACE
+            )
     
     def _on_handle_hover(self, e):
         """Handle hover on resize handle"""
