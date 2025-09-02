@@ -401,6 +401,8 @@ C1 2 0 1u
         """Save current session state to file"""
         import json
         import os
+
+        print("restore")
         
         session_data = {
             "open_files": [],
