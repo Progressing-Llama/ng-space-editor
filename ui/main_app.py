@@ -183,7 +183,7 @@ class MainApp(ft.Container):
             
             # Check if file is already open
             for tab in self.editor_area.tabs.tabs:
-                if tab.text == file_name:
+                if hasattr(tab, 'file_path') and tab.file_path == file_path:
                     # File already open, show message
                     self.show_message(f"File '{file_name}' is already open!")
                     return
@@ -424,6 +424,7 @@ C1 2 0 1u
             os.makedirs(config_dir, exist_ok=True)
             session_file = os.path.join(config_dir, "session.json")
             
+            print(f"Saving session with {len(session_data['open_files'])} files")
             with open(session_file, 'w') as f:
                 json.dump(session_data, f, indent=2)
         except Exception as e:
@@ -449,23 +450,30 @@ C1 2 0 1u
                 self.current_working_dir = session_data["current_working_dir"]
             
             # Restore open files
-            if self.editor_area.tabs and self.editor_area.tabs.tabs is not None:
-                for file_info in session_data.get("open_files", []):
-                    if os.path.exists(file_info["path"]):
-                        try:
-                            with open(file_info["path"], 'r') as f:
-                                content = f.read()
-                            self.editor_area.open_file(file_info["path"], file_info["name"])
-                        except Exception as e:
-                            print(f"Could not open {file_info['path']}: {e}")
+            files_to_open = session_data.get("open_files", [])
+            print(f"Attempting to restore {len(files_to_open)} files")
+            
+            for file_info in files_to_open:
+                if os.path.exists(file_info["path"]):
+                    try:
+                        with open(file_info["path"], 'r') as f:
+                            content = f.read()
+                        self.editor_area.open_file(file_info["path"], file_info["name"])
+                        print(f"Restored: {file_info['path']}")
+                    except Exception as e:
+                        print(f"Could not open {file_info['path']}: {e}")
+                else:
+                    print(f"File not found: {file_info['path']}")
             
             # Restore console state
             if session_data.get("console_visible") and self.console_pane:
                 self.console_pane.show(session_data.get("console_height", 200))
+                print("Restored console")
             
             # Restore image pane state
             if session_data.get("image_pane_visible") and self.image_pane:
                 self.image_pane.show(session_data.get("image_pane_width", 300))
+                print("Restored image pane")
                 
         except Exception as e:
             print(f"Could not restore session: {e}")
