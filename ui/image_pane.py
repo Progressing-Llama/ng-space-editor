@@ -147,15 +147,21 @@ class ImagePane(ft.Container):
                 )
                 return
             
-            # Read CSV data
-            df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
-            df.columns = ['Time', 'Voltage']
-
-            print(df)
+            # Read CSV data - handle both space-delimited and comma-delimited
+            try:
+                # Try comma-delimited first
+                df = pd.read_csv(csv_path)
+            except:
+                # Fall back to space-delimited
+                df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
+                if len(df.columns) >= 2:
+                    df.columns = [f'Col_{i}' for i in range(len(df.columns))]
+            
+            # Ensure we have numeric data for plotting
+            df = df.apply(pd.to_numeric, errors='coerce').dropna()
             
             # Create plot depending on available columns
             if len(df.columns) >= 2:
-                # Try to use plotly express for automatic plotting
                 x_col = df.columns[0]
                 numeric_cols = [col for col in df.columns[1:] if pd.api.types.is_numeric_dtype(df[col])]
                 
@@ -168,13 +174,13 @@ class ImagePane(ft.Container):
                                 x=df[x_col],
                                 y=df[col],
                                 mode='lines',
-                                name=col
+                                name=str(col)
                             )
                         )
-                    
+            
                     fig.update_layout(
                         title='Simulation Results',
-                        xaxis_title=x_col,
+                        xaxis_title=str(x_col),
                         template='plotly_dark',
                         height=400
                     )
