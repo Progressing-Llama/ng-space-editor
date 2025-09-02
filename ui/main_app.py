@@ -14,7 +14,7 @@ class MainApp(ft.Container):
         self.save_file_picker = save_file_picker
         self.current_working_dir = None
         
-        self.editor_area = EditorArea()
+        self.editor_area = EditorArea(on_file_status_change=self._on_file_status_change)
         self.image_pane = ImagePane(on_close=self.close_image_pane)
         self.taskbar = TaskBar(
             on_run=self.handle_run,
@@ -65,8 +65,22 @@ class MainApp(ft.Container):
             expand=True,
         )
     
+    def _on_file_status_change(self, has_files):
+        """Callback for when file status changes in editor area"""
+        if has_files:
+            self.taskbar.enable_run_button()
+        else:
+            self.taskbar.disable_run_button()
+    
+    def is_file_loaded(self):
+        """Check if a file is currently loaded in the editor"""
+        return bool(self.editor_area.tabs.tabs)
+    
     def handle_run(self, e):
         """Handle run button click - show image pane, console and trigger callback"""
+        if not self.is_file_loaded():
+            self.show_message("Please load or create a file before running.")
+            return
         self.show_image_pane(e)
         self.console_container.visible = True
         if self.on_run_callback:
@@ -74,6 +88,9 @@ class MainApp(ft.Container):
     
     def show_image_pane(self, e):
         """Show the image pane taking 50% of screen width"""
+        if not self.is_file_loaded():
+            self.show_message("Please load or create a file before opening the image pane.")
+            return
         self.image_pane.show(int(self.page.width * 0.5))
         self.image_pane.update()
     
@@ -84,6 +101,9 @@ class MainApp(ft.Container):
     
     def update_image(self, image_path):
         """Update the image displayed in the image pane"""
+        if not self.is_file_loaded():
+            self.show_message("Please load or create a file before updating the image.")
+            return
         self.image_pane.set_image(image_path)
     
     def update_console(self, header_text, console_text):
@@ -95,6 +115,9 @@ class MainApp(ft.Container):
     
     def toggle_console(self, e=None):
         """Toggle console visibility"""
+        if not self.is_file_loaded():
+            self.show_message("Please load or create a file before toggling the console.")
+            return
         self.console_container.visible = not self.console_container.visible
         self.update()
     
@@ -139,6 +162,8 @@ class MainApp(ft.Container):
             self.open_file_picker.on_result = self._on_file_picked
         if self.save_file_picker:
             self.save_file_picker.on_result = self._on_save_result
+        # Set initial run button state
+        self._on_file_status_change(self.is_file_loaded())
     
     def _on_file_picked(self, e):
         """Handle file selection for opening"""

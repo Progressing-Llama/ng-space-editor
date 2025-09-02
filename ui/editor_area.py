@@ -2,9 +2,10 @@ import flet as ft
 
 
 class EditorArea(ft.Container):
-    def __init__(self):
+    def __init__(self, on_file_status_change=None):
         super().__init__()
         self.expand = True
+        self.on_file_status_change = on_file_status_change
         
         self.tabs = ft.Tabs(
             selected_index=0,
@@ -52,6 +53,8 @@ class EditorArea(ft.Container):
         self.tabs.visible = True
         if self.page:  # Only update if control is already mounted
             self.update()
+        if self.on_file_status_change:
+            self.on_file_status_change(bool(self.tabs.tabs))
     
     def open_file(self, filepath, filename):
         """Open a file in a new tab"""
@@ -102,6 +105,8 @@ class EditorArea(ft.Container):
             
             if self.page:
                 self.update()
+            if self.on_file_status_change:
+                self.on_file_status_change(bool(self.tabs.tabs))
     
     def save_current_tab(self):
         """Save the current tab's content"""
