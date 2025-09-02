@@ -166,7 +166,8 @@ class MainApp(ft.Container):
     
     async def _delayed_restore_session(self):
         """Restore session after a brief delay to ensure page is ready"""
-        await self.page.sleep(0.1)
+        import asyncio
+        await asyncio.sleep(0.1)
         self._restore_session()
     
     def _on_file_picked(self, e):
