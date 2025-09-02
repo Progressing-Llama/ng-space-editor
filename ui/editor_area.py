@@ -35,7 +35,7 @@ class EditorArea(ft.Container):
         """Called when control is added to the page"""
         super().did_mount()
     
-    def add_new_tab(self, filename, content=""):
+    def add_new_tab(self, filename, content="", file_path=None):
         """Add a new tab with the given filename and content"""
         new_tab = ft.Tab(
             text=filename,
@@ -47,6 +47,7 @@ class EditorArea(ft.Container):
                 content_padding=10,
             )
         )
+        new_tab.file_path = file_path  # Store file path for session restore
         self.tabs.tabs.append(new_tab)
         self.tabs.selected_index = len(self.tabs.tabs) - 1
         self.welcome_message.visible = False
@@ -61,7 +62,7 @@ class EditorArea(ft.Container):
         try:
             with open(filepath, 'r') as f:
                 content = f.read()
-            self.add_new_tab(filename, content)
+            self.add_new_tab(filename, content, file_path=filepath)
         except Exception as e:
             print(f"Error opening file: {e}")
     
