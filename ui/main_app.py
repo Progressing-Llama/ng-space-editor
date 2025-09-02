@@ -13,6 +13,7 @@ class MainApp(ft.Container):
         self.open_file_picker = open_file_picker
         self.save_file_picker = save_file_picker
         self.current_working_dir = None
+        self.modified_text = None
         
         self.editor_area = EditorArea(on_file_status_change=self._on_file_status_change)
         self.image_pane = ImagePane(on_close=self.close_image_pane)
@@ -81,10 +82,17 @@ class MainApp(ft.Container):
         if not self.is_file_loaded():
             self.show_message("Please load or create a file before running.")
             return
+        # Modify code for plot commands if present
+        original_text = self.get_editor_text()
+        if ".plot" in original_text:
+            modified_text = "set hcopydevtype=svg\n" + original_text.replace(".plot", "hardcopy my_plot.svg")
+            self.modified_text = modified_text
         self.show_image_pane(e)
         self.console_container.visible = True
         if self.on_run_callback:
             self.on_run_callback(self)
+        # Reset modified text after run
+        self.modified_text = None
     
     def show_image_pane(self, e):
         """Show the image pane taking 50% of screen width"""
@@ -123,6 +131,8 @@ class MainApp(ft.Container):
     
     def get_editor_text(self):
         """Get the current text from the active editor tab"""
+        if self.modified_text is not None:
+            return self.modified_text
         return self.editor_area.get_current_tab_text()
     
     def save_current_file(self, e=None):
