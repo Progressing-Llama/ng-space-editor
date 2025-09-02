@@ -413,4 +413,5 @@ C1 2 0 1u
             )
             self.page.snack_bar = snack_bar
             snack_bar.open = True
+            self.page.open(snack_bar)
             self.page.update()
