@@ -41,6 +41,7 @@ class MainApp(ft.Container):
                 self.console_pane
             ],
             expand=True,
+            spacing=0
         )
     
     def _on_file_status_change(self, has_files):
