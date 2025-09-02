@@ -18,7 +18,7 @@ class ImagePane(ft.Container):
         self.resize_start_width = 0
         
         self.image_control = ft.Container(
-            content=ft.Text("No image loaded", color=ft.Colors.ON_SURFACE_VARIANT),
+            content=ft.Text("No image loaded", color=ft.Colors.ON_SURFACE),
             alignment=ft.alignment.center,
             expand=True,
         )

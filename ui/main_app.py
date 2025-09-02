@@ -38,7 +38,7 @@ class MainApp(ft.Container):
             expand=True,
             read_only=True,
             border_color=ft.Colors.OUTLINE,
-            bgcolor=ft.Colors.SURFACE_VARIANT,
+            bgcolor=ft.Colors.SURFACE_CONTAINER_LOW,
             text_style=ft.TextStyle(font_family="monospace"),
         )
         
