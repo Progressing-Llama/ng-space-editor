@@ -125,11 +125,15 @@ class ImagePane(ft.Container):
         import pandas as pd
         
         try:
-            # Look for simulation_results.csv in current directory
-            csv_path = "simulation_results.csv"
+            # Look for simulation_results.csv in the working directory of current file
+            working_dir = os.getcwd()  # Default fallback
+            if self.page and hasattr(self.page, 'current_working_dir'):
+                working_dir = self.page.current_working_dir
+            
+            csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
                 self.plotly_control.content = ft.Text(
-                    "No simulation_results.csv found", 
+                    "No simulation_results.csv found in working directory", 
                     color=ft.Colors.ON_SURFACE
                 )
                 return
