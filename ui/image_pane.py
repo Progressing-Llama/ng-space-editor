@@ -11,7 +11,7 @@ class ImagePane(ft.Container):
         self.padding = 10
         self.min_width = 200
         self.max_width = 800
-        self.border = ft.border.all(2, ft.Colors.OUTLINE)
+        self.border = ft.border.all(1, ft.Colors.OUTLINE)
         self.margin = 0
         
         # Resize handle state
