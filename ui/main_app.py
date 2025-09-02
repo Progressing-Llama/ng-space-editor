@@ -31,60 +31,14 @@ class MainApp(ft.Container):
             expand=True,
         )
         
-        self.console_header = ft.Text("", size=12, weight=ft.FontWeight.BOLD)
-        self.console_output = ft.TextField(
-            value="",
-            multiline=True,
-            expand=True,
-            read_only=True,
-            border_color=ft.Colors.OUTLINE,
-            bgcolor=ft.Colors.SURFACE,
-            text_style=ft.TextStyle(font_family="monospace"),
-        )
-        
-        # Resize handle for console
-        self.console_resize_handle = ft.GestureDetector(
-            mouse_cursor=ft.MouseCursor.RESIZE_UP,
-            on_pan_start=self._on_console_resize_start,
-            on_pan_update=self._on_console_resize_update,
-            on_pan_end=self._on_console_resize_end,
-            content=ft.Container(
-                width=None,
-                height=4,
-                bgcolor=ft.Colors.TRANSPARENT,
-                on_hover=self._on_console_handle_hover,
-            )
-        )
-        
-        self.console_container = ft.Container(
-            content=ft.Column([
-                self.console_resize_handle,
-                ft.Container(
-                    content=ft.Column([
-                        ft.Divider(height=1),
-                        self.console_header,
-                        ft.Container(
-                            content=self.console_output,
-                            padding=ft.padding.symmetric(horizontal=10),
-                            expand=True
-                        )
-                    ], expand=True),
-                    padding=ft.padding.only(top=5),
-                    expand=True
-                )
-            ], expand=True),
-            visible=False,  # Console closed by default
-            height=200,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
-            border=ft.border.all(2, ft.Colors.OUTLINE),
-            margin=0
-        )
+        from ui.console_pane import ConsolePane
+        self.console_pane = ConsolePane()
         
         self.content = ft.Column(
             controls=[
                 self.taskbar,
                 self.content_area,
-                self.console_container
+                self.console_pane
             ],
             expand=True,
         )
@@ -118,7 +72,7 @@ class MainApp(ft.Container):
             modified_text = "set hcopydevtype=svg\n" + original_text.replace(".plot", "hardcopy my_plot.svg")
             self.modified_text = modified_text
         self.show_image_pane(e)
-        self.console_container.visible = True
+        self.console_pane.show()
         if self.on_run_callback:
             self.on_run_callback(self)
         # Reset modified text after run
@@ -146,69 +100,17 @@ class MainApp(ft.Container):
     
     def update_console(self, header_text, console_text):
         """Update the console with header and output"""
-        self.console_header.value = header_text
-        self.console_output.value = console_text
-        self.console_container.visible = True
-        self.update()
+        self.console_pane.set_output(header_text, console_text)
+        self.console_pane.show()
     
-    def _on_console_handle_hover(self, e):
-        """Handle hover on console resize handle"""
-        if hasattr(self, 'is_console_resizing') and self.is_console_resizing:
-            return
-            
-        if e.data == "true":
-            self.console_resize_handle.content.bgcolor = "#1f1f1f4d"  # 30% opacity
-        else:
-            self.console_resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
-        self.console_resize_handle.update()
-    
-    def _on_console_resize_start(self, e):
-        """Start console resize operation"""
-        self.is_console_resizing = True
-        self.resize_start_y = e.local_y
-        self.resize_start_height = self.console_container.height
-        self.console_resize_handle.content.bgcolor = "#1f1f1f80"  # 50% opacity
-        self.console_resize_handle.update()
-    
-    def _on_console_resize_update(self, e):
-        """Update console height during resize"""
-        if not hasattr(self, 'is_console_resizing') or not self.is_console_resizing:
-            return
-            
-        delta_y = e.local_y - self.resize_start_y
-        new_height = self.resize_start_height - delta_y
-        
-        # Calculate max height as half of available space (window height - toolbar height)
-        if self.page:
-            max_height = (self.page.window.height - 50) // 2  # 50px for toolbar
-        else:
-            max_height = 300
-            
-        new_height = max(100, min(new_height, max_height))
-        
-        self.console_container.height = new_height
-        self.update()
-    
-    def _on_console_resize_end(self, e):
-        """End console resize operation"""
-        self.is_console_resizing = False
-        self.console_resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
-        self.console_resize_handle.update()
+    pass  # Console methods moved to ConsolePane class
     
     def toggle_console(self, e=None):
         """Toggle console visibility"""
         if not self.is_file_loaded():
             self.show_message("Please load or create a file before toggling the console.")
             return
-        self.console_container.visible = not self.console_container.visible
-        # Reset height when showing, respecting max height
-        if self.console_container.visible:
-            if self.page:
-                max_height = (self.page.window.height - 50) // 2
-            else:
-                max_height = 300
-            self.console_container.height = min(200, max_height)
-        self.update()
+        self.console_pane.toggle_visibility()
     
     def get_editor_text(self):
         """Get the current text from the active editor tab"""
