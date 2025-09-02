@@ -7,7 +7,7 @@ class ImagePane(ft.Container):
         self.on_close = on_close
         self.width = 0
         self.visible = False
-        self.bgcolor = ft.Colors.SURFACE
+        self.bgcolor = ft.Colors.SURFACE_CONTAINER_HIGHEST
         self.padding = 10
         self.min_width = 200
         self.max_width = 800
@@ -18,7 +18,7 @@ class ImagePane(ft.Container):
         self.resize_start_width = 0
         
         self.image_control = ft.Container(
-            content=ft.Text("No image loaded", color=ft.Colors.GREY),
+            content=ft.Text("No image loaded", color=ft.Colors.ON_SURFACE_VARIANT),
             alignment=ft.alignment.center,
             expand=True,
         )

@@ -38,7 +38,7 @@ class MainApp(ft.Container):
             expand=True,
             read_only=True,
             border_color=ft.Colors.OUTLINE,
-            bgcolor=ft.Colors.SURFACE,
+            bgcolor=ft.Colors.SURFACE_VARIANT,
             text_style=ft.TextStyle(font_family="monospace"),
         )
         
@@ -75,7 +75,7 @@ class MainApp(ft.Container):
             ], expand=True),
             visible=False,  # Console closed by default
             height=200,
-            bgcolor=ft.Colors.SURFACE
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST
         )
         
         self.content = ft.Column(
