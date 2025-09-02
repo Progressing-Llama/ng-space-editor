@@ -1,5 +1,5 @@
 import flet as ft
-from flet.core.plotly_chart import PlotlyChart
+from flet import LineChart, LineChartData, LineChartDataPoint
 
 
 class ImagePane(ft.Container):
@@ -122,20 +122,9 @@ class ImagePane(ft.Container):
         self.update()
     
     def _load_plotly_data(self):
-        """Load and display simulation data from CSV file"""
+        """Load and display simulation data from CSV file using Flet LineChart"""
         import os
-        import pandas as pd
         
-        try:
-            import plotly.express as px
-            import plotly.graph_objects as go
-        except ImportError:
-            self.plotly_control.content = ft.Text(
-                "Plotly not installed. Run: pip install plotly pandas",
-                color=ft.Colors.ON_SURFACE
-            )
-            return
-            
         try:
             # Look for simulation_results.csv in the working directory from main app
             working_dir = self.main_app.current_working_dir if self.main_app else os.getcwd()
@@ -147,56 +136,117 @@ class ImagePane(ft.Container):
                 )
                 return
             
-            # Read CSV data - handle both space-delimited and comma-delimited
-            # Fall back to space-delimited
-            df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
-            if len(df.columns) >= 2:
-                df.columns = [f'Col_{i}' for i in range(len(df.columns))]
-            
-            # Ensure we have numeric data for plotting
-            df = df.apply(pd.to_numeric, errors='coerce').dropna()
-            
-            # Create plot depending on available columns
-            if len(df.columns) >= 2:
-                x_col = df.columns[0]
-                numeric_cols = [col for col in df.columns[1:] if pd.api.types.is_numeric_dtype(df[col])]
+            # Read CSV data - handle space-delimited format
+            try:
+                import pandas as pd
+                df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
                 
-                if numeric_cols:
-                    # Create line plot with multiple y-axes
-                    fig = go.Figure()
-                    for col in numeric_cols:
-                        fig.add_trace(
-                            go.Scatter(
-                                x=df[x_col],
-                                y=df[col],
-                                mode='lines',
-                                name=str(col)
+                # Ensure we have numeric data
+                df = df.apply(pd.to_numeric, errors='coerce').dropna()
+                
+                if len(df.columns) < 2:
+                    raise ValueError("Need at least 2 columns for plotting")
+                
+                # Create data series for LineChart
+                x_data = df.iloc[:, 0].values
+                y_columns = df.columns[1:]
+                
+                data_series = []
+                colors = [ft.Colors.CYAN, ft.Colors.PINK, ft.Colors.LIGHT_GREEN, ft.Colors.ORANGE]
+                
+                for i, col in enumerate(y_columns):
+                    if i < len(df.columns) - 1:
+                        y_data = df.iloc[:, i + 1].values
+                        data_points = [
+                            ft.LineChartDataPoint(float(x), float(y))
+                            for x, y in zip(x_data, y_data)
+                            if not pd.isna(x) and not pd.isna(y)
+                        ]
+                        
+                        if data_points:
+                            data_series.append(
+                                ft.LineChartData(
+                                    data_points=data_points,
+                                    stroke_width=3,
+                                    color=colors[i % len(colors)],
+                                    curved=True,
+                                    stroke_cap_round=True,
+                                )
                             )
-                        )
-            
-                    fig.update_layout(
-                        title='Simulation Results',
-                        xaxis_title=str(x_col),
-                        template='plotly_dark',
-                        height=400
+                
+                if not data_series:
+                    raise ValueError("No valid data for plotting")
+                
+                # Create LineChart
+                chart = ft.LineChart(
+                    data_series=data_series,
+                    border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
+                    horizontal_grid_lines=ft.ChartGridLines(
+                        interval=1,
+                        color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
+                        width=1
+                    ),
+                    vertical_grid_lines=ft.ChartGridLines(
+                        interval=1,
+                        color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
+                        width=1
+                    ),
+                    tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
+                    min_y=0,
+                    max_y=float(df.iloc[:, 1:].max().max()) * 1.1,
+                    min_x=float(x_data.min()),
+                    max_x=float(x_data.max()),
+                    expand=True,
+                )
+                
+                self.plotly_control.content = chart
+                
+            except ImportError:
+                # Fallback for when pandas is not available
+                with open(csv_path, 'r') as f:
+                    lines = f.readlines()
+                
+                # Parse data manually
+                data_points = []
+                for line in lines:
+                    parts = line.strip().split()
+                    if len(parts) >= 2:
+                        try:
+                            x = float(parts[0])
+                            y = float(parts[1])
+                            data_points.append(ft.LineChartDataPoint(x, y))
+                        except ValueError:
+                            continue
+                
+                if data_points:
+                    data_series = [ft.LineChartData(
+                        data_points=data_points,
+                        stroke_width=3,
+                        color=ft.Colors.CYAN,
+                        curved=True,
+                        stroke_cap_round=True,
+                    )]
+                    
+                    chart = ft.LineChart(
+                        data_series=data_series,
+                        border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
+                        horizontal_grid_lines=ft.ChartGridLines(
+                            interval=1,
+                            color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
+                            width=1
+                        ),
+                        vertical_grid_lines=ft.ChartGridLines(
+                            interval=1,
+                            color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
+                            width=1
+                        ),
+                        tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
+                        expand=True,
                     )
                     
-                    # Use Flet's PlotlyChart
-                    self.plotly_control.content = PlotlyChart(
-                        fig,
-                        expand=True,
-                        isolated=True
-                    )
+                    self.plotly_control.content = chart
                 else:
-                    self.plotly_control.content = ft.Text(
-                        "No numeric data found in CSV",
-                        color=ft.Colors.ON_SURFACE
-                    )
-            else:
-                self.plotly_control.content = ft.Text(
-                    "Not enough columns in CSV for plotting",
-                    color=ft.Colors.ON_SURFACE
-                )
+                    raise ValueError("No valid data found")
                 
         except Exception as e:
             self.plotly_control.content = ft.Text(
