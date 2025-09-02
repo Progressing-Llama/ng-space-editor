@@ -177,7 +177,18 @@ class ImagePane(ft.Container):
                 if not data_series:
                     raise ValueError("No valid data for plotting")
                 
-                # Create LineChart
+                # Calculate axis ranges with padding
+                y_min = float(df.iloc[:, 1:].min().min())
+                y_max = float(df.iloc[:, 1:].max().max())
+                y_range = y_max - y_min
+                y_padding = max(y_range * 0.1, 0.1)  # Ensure minimum padding
+                
+                x_min = float(x_data.min())
+                x_max = float(x_data.max())
+                x_range = x_max - x_min
+                x_padding = max(x_range * 0.05, 0.1)  # Ensure minimum padding
+                
+                # Create LineChart with proper auto-scaling
                 chart = ft.LineChart(
                     data_series=data_series,
                     border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
@@ -192,10 +203,10 @@ class ImagePane(ft.Container):
                         width=1
                     ),
                     tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
-                    min_y=0,
-                    max_y=float(df.iloc[:, 1:].max().max()) * 1.1,
-                    min_x=float(x_data.min()),
-                    max_x=float(x_data.max()),
+                    min_y=y_min - y_padding,
+                    max_y=y_max + y_padding,
+                    min_x=x_min - x_padding,
+                    max_x=x_max + x_padding,
                     expand=True,
                 )
                 
@@ -241,6 +252,10 @@ class ImagePane(ft.Container):
                             width=1
                         ),
                         tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
+                        min_y=-1,
+                        max_y=1,
+                        min_x=0,
+                        max_x=10,
                         expand=True,
                     )
                     
