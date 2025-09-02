@@ -7,11 +7,12 @@ class ImagePane(ft.Container):
         self.on_close = on_close
         self.width = 0
         self.visible = False
-        self.bgcolor = ft.Colors.SURFACE_CONTAINER_HIGHEST
-        self.padding = 10
+        self.bgcolor = ft.Colors.SECONDARY_CONTAINER
         self.min_width = 200
         self.max_width = 800
-        self.border = ft.border.all(1, ft.Colors.OUTLINE)
+        self.border = ft.border.only(top=ft.border.BorderSide(1, ft.Colors.OUTLINE),
+                                     left=ft.border.BorderSide(1, ft.Colors.OUTLINE),
+                                     right=ft.border.BorderSide(1, ft.Colors.OUTLINE))
         self.margin = 0
         
         # Resize handle state
@@ -32,7 +33,7 @@ class ImagePane(ft.Container):
             on_pan_update=self._on_resize_update,
             on_pan_end=self._on_resize_end,
             content=ft.Container(
-                width=2,
+                width=4,
                 height=None,
                 bgcolor=ft.Colors.TRANSPARENT,
                 on_hover=self._on_handle_hover,
@@ -61,7 +62,7 @@ class ImagePane(ft.Container):
         
         self.content = ft.Row([
             self.resize_handle,
-            ft.Container(content=self.main_content, expand=True)
+            ft.Container(content=self.main_content, expand=True, padding=10)
         ], spacing=0)
     
     def show(self, width):
