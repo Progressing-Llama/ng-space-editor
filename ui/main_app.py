@@ -285,8 +285,8 @@ class MainApp(ft.Container):
                     self.location_field,
                     ft.Divider(),
                     ft.Text("Select Analysis Type:", size=16, weight=ft.FontWeight.BOLD),
-                    ft.Row([self.type_dc, self.type_transient], spacing=20],
-                ), spacing=10, tight=True),
+                    ft.Row([self.type_dc, self.type_transient], spacing=20),
+                ], spacing=10, tight=True),
                 padding=10,
             ),
             actions=[
