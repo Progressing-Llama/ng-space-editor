@@ -167,13 +167,7 @@ class ImagePane(ft.Container):
                 height=400
             )
             
-            # Convert to HTML and display in web view
-            html_content = fig.to_html(include_plotlyjs='cdn')
-            
-            self.plotly_control.content = ft.WebView(
-                html_content,
-                expand=True
-            )
+            self.page.add()
             
         except ImportError:
             self.plotly_control.content = ft.Text(
