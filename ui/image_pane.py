@@ -90,7 +90,7 @@ class ImagePane(ft.Container):
             return
             
         if e.data == "true":
-            self.resize_handle.content.bgcolor = ft.Colors.PRIMARY.with_opacity(0.3)
+            self.resize_handle.content.bgcolor = "#1f1f1f4d"  # 30% opacity of PRIMARY
         else:
             self.resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
         self.resize_handle.update()
@@ -100,7 +100,7 @@ class ImagePane(ft.Container):
         self.is_resizing = True
         self.resize_start_x = e.local_x
         self.resize_start_width = self.width
-        self.resize_handle.content.bgcolor = ft.Colors.PRIMARY.with_opacity(0.5)
+        self.resize_handle.content.bgcolor = "#1f1f1f80"  # 50% opacity of PRIMARY
         self.resize_handle.update()
     
     def _on_resize_update(self, e):
