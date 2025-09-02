@@ -125,11 +125,10 @@ class ImagePane(ft.Container):
         import pandas as pd
         
         try:
-            # Look for simulation_results.csv in the working directory of current file
-
-            working_dir = app.current_working_dir if app.current_working_dir else os.getcwd()
-            if self.page and hasattr(self.page, 'current_working_dir'):
-                working_dir = self.page.current_working_dir
+            # Look for simulation_results.csv in the working directory from main app
+            working_dir = os.getcwd()
+            if self.page and hasattr(self.page, 'app') and self.page.app.current_working_dir:
+                working_dir = self.page.app.current_working_dir
             
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
