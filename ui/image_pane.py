@@ -129,6 +129,8 @@ class ImagePane(ft.Container):
             working_dir = os.getcwd()
             if self.page and hasattr(self.page, 'app') and self.page.app.current_working_dir:
                 working_dir = self.page.app.current_working_dir
+
+            print(working_dir)
             
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):

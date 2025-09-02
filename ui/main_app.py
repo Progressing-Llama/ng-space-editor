@@ -408,9 +408,9 @@ C1 2 0 1u
         session_data = {
             "open_files": [],
             "current_working_dir": self.current_working_dir,
-            "console_visible": self.console_pane.visible,
+            "console_visible": False,
             "console_height": self.console_pane.height if self.console_pane.visible else 200,
-            "image_pane_visible": self.image_pane.visible,
+            "image_pane_visible": False,
             "image_pane_width": self.image_pane.width if self.image_pane.visible else 300
         }
         
