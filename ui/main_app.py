@@ -40,8 +40,6 @@ class MainApp(ft.Container):
             border_color=ft.Colors.OUTLINE,
             bgcolor=ft.Colors.SURFACE,
             text_style=ft.TextStyle(font_family="monospace"),
-            min_lines=5,
-            max_lines=10
         )
         
         # Resize handle for console
@@ -67,12 +65,14 @@ class MainApp(ft.Container):
                         self.console_header,
                         ft.Container(
                             content=self.console_output,
-                            padding=ft.padding.symmetric(horizontal=10)
+                            padding=ft.padding.symmetric(horizontal=10),
+                            expand=True
                         )
-                    ]),
-                    padding=ft.padding.only(top=5)
+                    ], expand=True),
+                    padding=ft.padding.only(top=5),
+                    expand=True
                 )
-            ]),
+            ], expand=True),
             visible=False,  # Console closed by default
             height=200,
             bgcolor=ft.Colors.SURFACE
@@ -175,7 +175,7 @@ class MainApp(ft.Container):
             
         delta_y = e.local_y - self.resize_start_y
         new_height = self.resize_start_height - delta_y
-        new_height = max(100, min(new_height, 400))  # Min/max height
+        new_height = max(100, min(new_height, 300))  # Min/max height - reduced max
         
         self.console_container.height = new_height
         self.update()
