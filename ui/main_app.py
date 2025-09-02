@@ -147,6 +147,7 @@ class MainApp(ft.Container):
     def close_current_tab(self, e=None):
         """Close the current tab"""
         self.editor_area.close_current_tab()
+        self._save_session()  # Save session after closing tab
     
     def did_mount(self):
         """Called when control is added to the page"""
@@ -161,7 +162,6 @@ class MainApp(ft.Container):
         
         # Restore previous session after a brief delay to ensure page is ready
         if self.page:
-            self.page.on_close = self._save_session
             try:
                 self.page.run_task(self._delayed_restore_session)
             except Exception as e:
@@ -191,6 +191,7 @@ class MainApp(ft.Container):
             import os
             self.current_working_dir = os.path.dirname(file_path)
             self.editor_area.open_file(file_path, file_name)
+            self._save_session()  # Save session after opening file
     
     def _on_save_result(self, e):
         """Handle file selection for saving new file"""
