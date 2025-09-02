@@ -162,12 +162,17 @@ class MainApp(ft.Container):
         # Restore previous session after a brief delay to ensure page is ready
         if self.page:
             self.page.on_close = self._save_session
-            self.page.run_task(self._delayed_restore_session)
+            try:
+                self.page.run_task(self._delayed_restore_session)
+            except Exception as e:
+                print(f"Could not schedule restore: {e}")
+                # Fallback to direct restore
+                self._restore_session()
     
     async def _delayed_restore_session(self):
         """Restore session after a brief delay to ensure page is ready"""
         import asyncio
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # Increased delay to ensure page is ready
         self._restore_session()
     
     def _on_file_picked(self, e):
@@ -444,21 +449,22 @@ C1 2 0 1u
                 self.current_working_dir = session_data["current_working_dir"]
             
             # Restore open files
-            for file_info in session_data.get("open_files", []):
-                if os.path.exists(file_info["path"]):
-                    try:
-                        with open(file_info["path"], 'r') as f:
-                            content = f.read()
-                        self.editor_area.open_file(file_info["path"], file_info["name"])
-                    except Exception as e:
-                        print(f"Could not open {file_info['path']}: {e}")
+            if self.editor_area.tabs and self.editor_area.tabs.tabs is not None:
+                for file_info in session_data.get("open_files", []):
+                    if os.path.exists(file_info["path"]):
+                        try:
+                            with open(file_info["path"], 'r') as f:
+                                content = f.read()
+                            self.editor_area.open_file(file_info["path"], file_info["name"])
+                        except Exception as e:
+                            print(f"Could not open {file_info['path']}: {e}")
             
             # Restore console state
-            if session_data.get("console_visible"):
+            if session_data.get("console_visible") and self.console_pane:
                 self.console_pane.show(session_data.get("console_height", 200))
             
             # Restore image pane state
-            if session_data.get("image_pane_visible"):
+            if session_data.get("image_pane_visible") and self.image_pane:
                 self.image_pane.show(session_data.get("image_pane_width", 300))
                 
         except Exception as e:
