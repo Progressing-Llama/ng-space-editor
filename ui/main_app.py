@@ -175,7 +175,14 @@ class MainApp(ft.Container):
             
         delta_y = e.local_y - self.resize_start_y
         new_height = self.resize_start_height - delta_y
-        new_height = max(100, min(new_height, 300))  # Min/max height - reduced max
+        
+        # Calculate max height as half of available space (window height - toolbar height)
+        if self.page:
+            max_height = (self.page.window_height - 50) // 2  # 50px for toolbar
+        else:
+            max_height = 300
+            
+        new_height = max(100, min(new_height, max_height))
         
         self.console_container.height = new_height
         self.update()
@@ -192,9 +199,13 @@ class MainApp(ft.Container):
             self.show_message("Please load or create a file before toggling the console.")
             return
         self.console_container.visible = not self.console_container.visible
-        # Reset height when showing
+        # Reset height when showing, respecting max height
         if self.console_container.visible:
-            self.console_container.height = 200
+            if self.page:
+                max_height = (self.page.window_height - 50) // 2
+            else:
+                max_height = 300
+            self.console_container.height = min(200, max_height)
         self.update()
     
     def get_editor_text(self):
