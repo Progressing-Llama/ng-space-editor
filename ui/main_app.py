@@ -155,9 +155,9 @@ class MainApp(ft.Container):
             return
             
         if e.data == "true":
-            self.console_resize_handle.bgcolor = "#1f1f1f4d"  # 30% opacity
+            self.console_resize_handle.content.bgcolor = "#1f1f1f4d"  # 30% opacity
         else:
-            self.console_resize_handle.bgcolor = ft.Colors.TRANSPARENT
+            self.console_resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
         self.console_resize_handle.update()
     
     def _on_console_resize_start(self, e):
@@ -165,7 +165,7 @@ class MainApp(ft.Container):
         self.is_console_resizing = True
         self.resize_start_y = e.local_y
         self.resize_start_height = self.console_container.height
-        self.console_resize_handle.bgcolor = "#1f1f1f80"  # 50% opacity
+        self.console_resize_handle.content.bgcolor = "#1f1f1f80"  # 50% opacity
         self.console_resize_handle.update()
     
     def _on_console_resize_update(self, e):
@@ -183,7 +183,7 @@ class MainApp(ft.Container):
     def _on_console_resize_end(self, e):
         """End console resize operation"""
         self.is_console_resizing = False
-        self.console_resize_handle.bgcolor = ft.Colors.TRANSPARENT
+        self.console_resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
         self.console_resize_handle.update()
     
     def toggle_console(self, e=None):
