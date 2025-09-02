@@ -126,6 +126,16 @@ class ImagePane(ft.Container):
         import pandas as pd
         
         try:
+            import plotly.express as px
+            import plotly.graph_objects as go
+        except ImportError:
+            self.plotly_control.content = ft.Text(
+                "Plotly not installed. Run: pip install plotly pandas",
+                color=ft.Colors.ON_SURFACE
+            )
+            return
+            
+        try:
             # Look for simulation_results.csv in the working directory from main app
             working_dir = self.main_app.current_working_dir if self.main_app else os.getcwd()
             csv_path = os.path.join(working_dir, "simulation_results.csv")
@@ -139,41 +149,49 @@ class ImagePane(ft.Container):
             # Read CSV data
             df = pd.read_csv(csv_path)
             
-            # Create a simple plot using Plotly
-            import plotly.graph_objects as go
-            from plotly.subplots import make_subplots
-            
-            # Create figure with subplots
-            fig = make_subplots(rows=1, cols=1)
-            
-            # Add traces for each numeric column
-            numeric_cols = df.select_dtypes(include=['float64', 'int64']).columns
-            for col in numeric_cols:
-                if col != df.columns[0]:  # Skip the first column (likely time/frequency)
-                    fig.add_trace(
-                        go.Scatter(
-                            x=df[df.columns[0]],
-                            y=df[col],
-                            mode='lines',
-                            name=col
+            # Create plot depending on available columns
+            if len(df.columns) >= 2:
+                # Try to use plotly express for automatic plotting
+                x_col = df.columns[0]
+                numeric_cols = [col for col in df.columns[1:] if pd.api.types.is_numeric_dtype(df[col])]
+                
+                if numeric_cols:
+                    # Create line plot with multiple y-axes
+                    fig = go.Figure()
+                    for col in numeric_cols:
+                        fig.add_trace(
+                            go.Scatter(
+                                x=df[x_col],
+                                y=df[col],
+                                mode='lines',
+                                name=col
+                            )
                         )
+                    
+                    fig.update_layout(
+                        title='Simulation Results',
+                        xaxis_title=x_col,
+                        template='plotly_dark',
+                        height=400
                     )
-            
-            fig.update_layout(
-                title='Simulation Results',
-                xaxis_title=df.columns[0],
-                yaxis_title='Values',
-                template='plotly_dark',
-                height=400
-            )
-            
-            self.page.add()
-            
-        except ImportError:
-            self.plotly_control.content = ft.Text(
-                "Plotly not installed. Run: pip install plotly pandas",
-                color=ft.Colors.ON_SURFACE
-            )
+                    
+                    # Use Flet's PlotlyChart
+                    self.plotly_control.content = ft.PlotlyChart(
+                        fig,
+                        expand=True,
+                        isolated=True
+                    )
+                else:
+                    self.plotly_control.content = ft.Text(
+                        "No numeric data found in CSV",
+                        color=ft.Colors.ON_SURFACE
+                    )
+            else:
+                self.plotly_control.content = ft.Text(
+                    "Not enough columns in CSV for plotting",
+                    color=ft.Colors.ON_SURFACE
+                )
+                
         except Exception as e:
             self.plotly_control.content = ft.Text(
                 f"Error loading plot: {str(e)}",
