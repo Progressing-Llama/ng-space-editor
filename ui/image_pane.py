@@ -1,4 +1,5 @@
 import flet as ft
+from flet.core.plotly_chart import PlotlyChart
 
 
 class ImagePane(ft.Container):
@@ -147,7 +148,10 @@ class ImagePane(ft.Container):
                 return
             
             # Read CSV data
-            df = pd.read_csv(csv_path)
+            df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
+            df.columns = ['Time', 'Voltage']
+
+            print(df)
             
             # Create plot depending on available columns
             if len(df.columns) >= 2:
@@ -176,7 +180,7 @@ class ImagePane(ft.Container):
                     )
                     
                     # Use Flet's PlotlyChart
-                    self.plotly_control.content = ft.PlotlyChart(
+                    self.plotly_control.content = PlotlyChart(
                         fig,
                         expand=True,
                         isolated=True
