@@ -44,17 +44,38 @@ class MainApp(ft.Container):
             max_lines=10
         )
         
+        # Resize handle for console
+        self.console_resize_handle = ft.GestureDetector(
+            mouse_cursor=ft.MouseCursor.RESIZE_UP,
+            on_pan_start=self._on_console_resize_start,
+            on_pan_update=self._on_console_resize_update,
+            on_pan_end=self._on_console_resize_end,
+            content=ft.Container(
+                width=None,
+                height=4,
+                bgcolor=ft.Colors.TRANSPARENT,
+                on_hover=self._on_console_handle_hover,
+            )
+        )
+        
         self.console_container = ft.Container(
             content=ft.Column([
-                ft.Divider(height=1),
-                self.console_header,
+                self.console_resize_handle,
                 ft.Container(
-                    content=self.console_output,
-                    height=200,
-                    padding=ft.padding.symmetric(horizontal=10)
+                    content=ft.Column([
+                        ft.Divider(height=1),
+                        self.console_header,
+                        ft.Container(
+                            content=self.console_output,
+                            padding=ft.padding.symmetric(horizontal=10)
+                        )
+                    ]),
+                    padding=ft.padding.only(top=5)
                 )
             ]),
-            visible=False  # Console closed by default
+            visible=False,  # Console closed by default
+            height=200,
+            bgcolor=ft.Colors.SURFACE
         )
         
         self.content = ft.Column(
@@ -128,12 +149,52 @@ class MainApp(ft.Container):
         self.console_container.visible = True
         self.update()
     
+    def _on_console_handle_hover(self, e):
+        """Handle hover on console resize handle"""
+        if hasattr(self, 'is_console_resizing') and self.is_console_resizing:
+            return
+            
+        if e.data == "true":
+            self.console_resize_handle.bgcolor = "#1f1f1f4d"  # 30% opacity
+        else:
+            self.console_resize_handle.bgcolor = ft.Colors.TRANSPARENT
+        self.console_resize_handle.update()
+    
+    def _on_console_resize_start(self, e):
+        """Start console resize operation"""
+        self.is_console_resizing = True
+        self.resize_start_y = e.local_y
+        self.resize_start_height = self.console_container.height
+        self.console_resize_handle.bgcolor = "#1f1f1f80"  # 50% opacity
+        self.console_resize_handle.update()
+    
+    def _on_console_resize_update(self, e):
+        """Update console height during resize"""
+        if not hasattr(self, 'is_console_resizing') or not self.is_console_resizing:
+            return
+            
+        delta_y = e.local_y - self.resize_start_y
+        new_height = self.resize_start_height - delta_y
+        new_height = max(100, min(new_height, 400))  # Min/max height
+        
+        self.console_container.height = new_height
+        self.update()
+    
+    def _on_console_resize_end(self, e):
+        """End console resize operation"""
+        self.is_console_resizing = False
+        self.console_resize_handle.bgcolor = ft.Colors.TRANSPARENT
+        self.console_resize_handle.update()
+    
     def toggle_console(self, e=None):
         """Toggle console visibility"""
         if not self.is_file_loaded():
             self.show_message("Please load or create a file before toggling the console.")
             return
         self.console_container.visible = not self.console_container.visible
+        # Reset height when showing
+        if self.console_container.visible:
+            self.console_container.height = 200
         self.update()
     
     def get_editor_text(self):
