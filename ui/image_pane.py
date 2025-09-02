@@ -25,17 +25,18 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
-        # Resize handle
+        # Resize handle positioned on the left edge
         self.resize_handle = ft.GestureDetector(
             mouse_cursor=ft.MouseCursor.RESIZE_LEFT,
             on_pan_start=self._on_resize_start,
             on_pan_update=self._on_resize_update,
             on_pan_end=self._on_resize_end,
             content=ft.Container(
-                width=4,
+                width=2,
                 height=None,
                 bgcolor=ft.Colors.TRANSPARENT,
                 on_hover=self._on_handle_hover,
+                margin=ft.margin.only(left=-1)  # Position on left edge
             )
         )
         
@@ -60,7 +61,7 @@ class ImagePane(ft.Container):
         
         self.content = ft.Row([
             self.resize_handle,
-            ft.Container(content=self.main_content, expand=True, padding=ft.padding.only(left=5))
+            ft.Container(content=self.main_content, expand=True)
         ], spacing=0)
     
     def show(self, width):
