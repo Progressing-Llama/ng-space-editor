@@ -16,7 +16,7 @@ class MainApp(ft.Container):
         self.modified_text = None
         
         self.editor_area = EditorArea(on_file_status_change=self._on_file_status_change)
-        self.image_pane = ImagePane(on_close=self.close_image_pane)
+        self.image_pane = ImagePane(on_close=self.close_image_pane, main_app=self)
         self.taskbar = TaskBar(
             on_run=self.handle_run,
             on_open=self.open_file_dialog,

@@ -2,9 +2,10 @@ import flet as ft
 
 
 class ImagePane(ft.Container):
-    def __init__(self, on_close):
+    def __init__(self, on_close, main_app=None):
         super().__init__()
         self.on_close = on_close
+        self.main_app = main_app
         self.width = 0
         self.visible = False
         self.bgcolor = ft.Colors.SECONDARY_CONTAINER
@@ -126,12 +127,7 @@ class ImagePane(ft.Container):
         
         try:
             # Look for simulation_results.csv in the working directory from main app
-            working_dir = os.getcwd()
-            if self.page and hasattr(self.page, 'app') and self.page.app.current_working_dir:
-                working_dir = self.page.app.current_working_dir
-
-            print(working_dir)
-            
+            working_dir = self.main_app.current_working_dir if self.main_app else os.getcwd()
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
                 self.plotly_control.content = ft.Text(
