@@ -158,6 +158,16 @@ class MainApp(ft.Container):
             self.save_file_picker.on_result = self._on_save_result
         # Set initial run button state
         self._on_file_status_change(self.is_file_loaded())
+        
+        # Restore previous session after a brief delay to ensure page is ready
+        if self.page:
+            self.page.on_close = self._save_session
+            self.page.run_task(self._delayed_restore_session)
+    
+    async def _delayed_restore_session(self):
+        """Restore session after a brief delay to ensure page is ready"""
+        await self.page.sleep(0.1)
+        self._restore_session()
     
     def _on_file_picked(self, e):
         """Handle file selection for opening"""
@@ -380,6 +390,78 @@ C1 2 0 1u
         """Close the wizard dialog"""
         wizard_dialog.open = False
         self.page.update()
+    
+    def _save_session(self):
+        """Save current session state to file"""
+        import json
+        import os
+        
+        session_data = {
+            "open_files": [],
+            "current_working_dir": self.current_working_dir,
+            "console_visible": self.console_pane.visible,
+            "console_height": self.console_pane.height if self.console_pane.visible else 200,
+            "image_pane_visible": self.image_pane.visible,
+            "image_pane_width": self.image_pane.width if self.image_pane.visible else 300
+        }
+        
+        # Collect open files
+        for tab in self.editor_area.tabs.tabs:
+            if hasattr(tab, 'file_path') and tab.file_path:
+                session_data["open_files"].append({
+                    "path": tab.file_path,
+                    "name": tab.text
+                })
+        
+        try:
+            config_dir = os.path.expanduser("~/.ngspice-editor")
+            os.makedirs(config_dir, exist_ok=True)
+            session_file = os.path.join(config_dir, "session.json")
+            
+            with open(session_file, 'w') as f:
+                json.dump(session_data, f, indent=2)
+        except Exception as e:
+            print(f"Could not save session: {e}")
+    
+    def _restore_session(self):
+        """Restore previous session state from file"""
+        import json
+        import os
+        
+        try:
+            config_dir = os.path.expanduser("~/.ngspice-editor")
+            session_file = os.path.join(config_dir, "session.json")
+            
+            if not os.path.exists(session_file):
+                return
+                
+            with open(session_file, 'r') as f:
+                session_data = json.load(f)
+            
+            # Restore working directory
+            if session_data.get("current_working_dir"):
+                self.current_working_dir = session_data["current_working_dir"]
+            
+            # Restore open files
+            for file_info in session_data.get("open_files", []):
+                if os.path.exists(file_info["path"]):
+                    try:
+                        with open(file_info["path"], 'r') as f:
+                            content = f.read()
+                        self.editor_area.open_file(file_info["path"], file_info["name"])
+                    except Exception as e:
+                        print(f"Could not open {file_info['path']}: {e}")
+            
+            # Restore console state
+            if session_data.get("console_visible"):
+                self.console_pane.show(session_data.get("console_height", 200))
+            
+            # Restore image pane state
+            if session_data.get("image_pane_visible"):
+                self.image_pane.show(session_data.get("image_pane_width", 300))
+                
+        except Exception as e:
+            print(f"Could not restore session: {e}")
     
     def show_message(self, message):
         """Display a message to the user"""
