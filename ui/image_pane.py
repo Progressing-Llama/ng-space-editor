@@ -9,6 +9,13 @@ class ImagePane(ft.Container):
         self.visible = False
         self.bgcolor = ft.Colors.SURFACE
         self.padding = 10
+        self.min_width = 200
+        self.max_width = 800
+        
+        # Resize handle state
+        self.is_resizing = False
+        self.resize_start_x = 0
+        self.resize_start_width = 0
         
         self.image_control = ft.Container(
             content=ft.Text("No image loaded", color=ft.Colors.GREY),
@@ -16,7 +23,21 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
-        self.content = ft.Column([
+        # Resize handle
+        self.resize_handle = ft.GestureDetector(
+            mouse_cursor=ft.MouseCursor.RESIZE_LEFT,
+            on_pan_start=self._on_resize_start,
+            on_pan_update=self._on_resize_update,
+            on_pan_end=self._on_resize_end,
+            content=ft.Container(
+                width=4,
+                height=None,
+                bgcolor=ft.Colors.TRANSPARENT,
+                on_hover=self._on_handle_hover,
+            )
+        )
+        
+        self.main_content = ft.Column([
             ft.Row([
                 ft.Text("Image Viewer", size=16, weight=ft.FontWeight.BOLD),
                 ft.Row([
@@ -34,27 +55,76 @@ class ImagePane(ft.Container):
             ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
             self.image_control
         ])
+        
+        self.content = ft.Row([
+            self.resize_handle,
+            ft.Container(content=self.main_content, expand=True, padding=ft.padding.only(left=5))
+        ], spacing=0)
     
     def show(self, width):
         """Show the image pane with specified width"""
-        self.width = width
+        self.width = max(self.min_width, min(width, self.max_width))
         self.visible = True
+        self.update()
     
     def hide(self):
         """Hide the image pane"""
         self.width = 0
         self.visible = False
+        self.update()
     
     def set_image(self, image_path):
         """Update the image displayed in the pane"""
         self.current_image_path = image_path
         self.image_control.content = ft.Image(
             src=image_path,
-            width=self.width - 20,
+            width=self.width - 30,  # Adjust for padding and resize handle
             height=None,
             fit=ft.ImageFit.CONTAIN,
         )
         self.update()
+    
+    def _on_handle_hover(self, e):
+        """Handle hover on resize handle"""
+        if self.is_resizing:
+            return
+            
+        if e.data == "true":
+            self.resize_handle.content.bgcolor = ft.Colors.PRIMARY.with_opacity(0.3)
+        else:
+            self.resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
+        self.resize_handle.update()
+    
+    def _on_resize_start(self, e):
+        """Start resize operation"""
+        self.is_resizing = True
+        self.resize_start_x = e.local_x
+        self.resize_start_width = self.width
+        self.resize_handle.content.bgcolor = ft.Colors.PRIMARY.with_opacity(0.5)
+        self.resize_handle.update()
+    
+    def _on_resize_update(self, e):
+        """Update size during resize"""
+        if not self.is_resizing:
+            return
+            
+        delta_x = e.local_x - self.resize_start_x
+        new_width = self.resize_start_width - delta_x
+        new_width = max(self.min_width, min(new_width, self.max_width))
+        
+        self.width = new_width
+        
+        # Update image width
+        if hasattr(self, 'current_image_path') and self.current_image_path:
+            self.image_control.content.width = self.width - 30
+        
+        self.update()
+    
+    def _on_resize_end(self, e):
+        """End resize operation"""
+        self.is_resizing = False
+        self.resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
+        self.resize_handle.update()
     
     def save_image(self, e):
         """Save the currently displayed image to a file"""
