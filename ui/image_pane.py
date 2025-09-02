@@ -148,14 +148,10 @@ class ImagePane(ft.Container):
                 return
             
             # Read CSV data - handle both space-delimited and comma-delimited
-            try:
-                # Try comma-delimited first
-                df = pd.read_csv(csv_path)
-            except:
-                # Fall back to space-delimited
-                df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
-                if len(df.columns) >= 2:
-                    df.columns = [f'Col_{i}' for i in range(len(df.columns))]
+            # Fall back to space-delimited
+            df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
+            if len(df.columns) >= 2:
+                df.columns = [f'Col_{i}' for i in range(len(df.columns))]
             
             # Ensure we have numeric data for plotting
             df = df.apply(pd.to_numeric, errors='coerce').dropna()
