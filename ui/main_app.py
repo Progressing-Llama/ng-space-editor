@@ -75,7 +75,9 @@ class MainApp(ft.Container):
             ], expand=True),
             visible=False,  # Console closed by default
             height=200,
-            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST
+            bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+            border=ft.border.all(2, ft.Colors.OUTLINE),
+            margin=0
         )
         
         self.content = ft.Column(
