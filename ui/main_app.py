@@ -178,7 +178,7 @@ class MainApp(ft.Container):
         
         # Calculate max height as half of available space (window height - toolbar height)
         if self.page:
-            max_height = (self.page.window_height - 50) // 2  # 50px for toolbar
+            max_height = (self.page.window.height - 50) // 2  # 50px for toolbar
         else:
             max_height = 300
             
@@ -202,7 +202,7 @@ class MainApp(ft.Container):
         # Reset height when showing, respecting max height
         if self.console_container.visible:
             if self.page:
-                max_height = (self.page.window_height - 50) // 2
+                max_height = (self.page.window.height - 50) // 2
             else:
                 max_height = 300
             self.console_container.height = min(200, max_height)
