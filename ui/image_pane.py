@@ -172,9 +172,9 @@ class ImagePane(ft.Container):
                 data_series = []
                 colors = [ft.Colors.CYAN, ft.Colors.PINK, ft.Colors.LIGHT_GREEN, ft.Colors.ORANGE]
                 
-                # Compute global min/max across all columns
-                global_min = float(df.min().min())
-                global_max = float(df.max().max())
+                # Compute Y-axis min/max across all Y columns only
+                y_min = float(df.iloc[:, 1:].min().min())
+                y_max = float(df.iloc[:, 1:].max().max())
                 
                 for i, col in enumerate(y_columns):
                     if i < len(df.columns) - 1:
@@ -200,8 +200,6 @@ class ImagePane(ft.Container):
                     raise ValueError("No valid data for plotting")
                 
                 # Calculate axis ranges with padding
-                y_min = float(df.iloc[:, 1:].min().min())
-                y_max = float(df.iloc[:, 1:].max().max())
                 y_range = y_max - y_min
                 y_padding = max(y_range * 0.1, 0.1)  # Ensure minimum padding
                 
@@ -235,7 +233,7 @@ class ImagePane(ft.Container):
                 # Update plot content and overlay
                 self.plotly_control.content.controls[0] = chart
                 self.min_max_overlay.content = ft.Text(
-                    f"Min: {global_min:.4g}\nMax: {global_max:.4g}",
+                    f"Min Y: {y_min:.4g}\nMax Y: {y_max:.4g}",
                     size=12,
                     color=ft.Colors.ON_PRIMARY
                 )
@@ -259,6 +257,10 @@ class ImagePane(ft.Container):
                             continue
                 
                 if data_points:
+                    y_vals = [dp.y for dp in data_points]
+                    y_min = min(y_vals)
+                    y_max = max(y_vals)
+                    
                     data_series = [ft.LineChartData(
                         data_points=data_points,
                         stroke_width=3,
@@ -281,18 +283,16 @@ class ImagePane(ft.Container):
                             width=1
                         ),
                         tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
-                        min_y=-1,
-                        max_y=1,
+                        min_y=y_min - max((y_max - y_min) * 0.1, 0.1),
+                        max_y=y_max + max((y_max - y_min) * 0.1, 0.1),
                         min_x=0,
                         max_x=10,
                         expand=True,
                     )
                     
                     self.plotly_control.content.controls[0] = chart
-                    # Compute min/max manually for fallback
-                    y_vals = [dp.y for dp in data_points]
                     self.min_max_overlay.content = ft.Text(
-                        f"Min: {min(y_vals):.4g}\nMax: {max(y_vals):.4g}",
+                        f"Min Y: {y_min:.4g}\nMax Y: {y_max:.4g}",
                         size=12,
                         color=ft.Colors.ON_PRIMARY
                     )
