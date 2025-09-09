@@ -7,8 +7,8 @@ class ConsolePane(ft.Container):
         self.on_close = on_close
         self.height = 0
         self.visible = False
-        self.bgcolor = ft.Colors.SURFACE_CONTAINER_HIGHEST
-        self.border = ft.border.all(2, ft.Colors.OUTLINE)
+        self.bgcolor = ft.Colors.SECONDARY_CONTAINER
+        self.border = ft.border.all(1, ft.Colors.OUTLINE)
         self.margin = 0
         self.min_height = 100
         
@@ -16,7 +16,7 @@ class ConsolePane(ft.Container):
         self.is_resizing = False
         self.resize_start_y = 0
         self.resize_start_height = 0
-        
+
         self.console_header = ft.Text("", size=12, weight=ft.FontWeight.BOLD)
         self.console_output = ft.TextField(
             value="",
@@ -46,15 +46,13 @@ class ConsolePane(ft.Container):
             self.resize_handle,
             ft.Container(
                 content=ft.Column([
-                    ft.Divider(height=1),
                     self.console_header,
                     ft.Container(
                         content=self.console_output,
-                        padding=ft.padding.symmetric(horizontal=10),
                         expand=True
                     )
                 ], expand=True),
-                padding=ft.padding.only(top=5),
+                padding=ft.padding.symmetric(horizontal=10, vertical=5),
                 expand=True
             )
         ], expand=True)

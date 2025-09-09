@@ -82,8 +82,12 @@ def on_run_clicked(app):
 def main(page: ft.Page):
     page.title = "Flet Text Editor"
     page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme = ft.Theme(color_scheme_seed=ft.Colors.PINK)
+
     page.window_min_width = 800
     page.window_min_height = 600
+
+    page.padding = ft.padding.all(0)
     
     # Create file pickers at page level
     open_file_picker = ft.FilePicker()
