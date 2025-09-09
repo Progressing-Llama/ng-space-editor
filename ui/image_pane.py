@@ -28,10 +28,27 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
+        # Overlay for min/max values
+        self.min_max_overlay = ft.Container(
+            content=ft.Text("", size=12, color=ft.Colors.ON_PRIMARY),
+            bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLACK),
+            padding=ft.padding.all(6),
+            border_radius=6,
+            visible=False,
+            right=8,
+            top=8,
+        )
+        
         # Plotly container for data visualization
         self.plotly_control = ft.Container(
-            content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
-            alignment=ft.alignment.center,
+            content=ft.Stack([
+                ft.Container(
+                    content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
+                    alignment=ft.alignment.center,
+                    expand=True,
+                ),
+                self.min_max_overlay,
+            ]),
             expand=True,
             visible=False
         )
@@ -130,10 +147,11 @@ class ImagePane(ft.Container):
             working_dir = self.main_app.current_working_dir if self.main_app else os.getcwd()
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
-                self.plotly_control.content = ft.Text(
+                self.plotly_control.content.controls[0].content = ft.Text(
                     "No simulation_results.csv found in working directory", 
                     color=ft.Colors.ON_SURFACE
                 )
+                self.min_max_overlay.visible = False
                 return
             
             # Read CSV data - handle space-delimited format
@@ -153,6 +171,10 @@ class ImagePane(ft.Container):
                 
                 data_series = []
                 colors = [ft.Colors.CYAN, ft.Colors.PINK, ft.Colors.LIGHT_GREEN, ft.Colors.ORANGE]
+                
+                # Compute global min/max across all columns
+                global_min = float(df.min().min())
+                global_max = float(df.max().max())
                 
                 for i, col in enumerate(y_columns):
                     if i < len(df.columns) - 1:
@@ -210,7 +232,14 @@ class ImagePane(ft.Container):
                     expand=True,
                 )
                 
-                self.plotly_control.content = chart
+                # Update plot content and overlay
+                self.plotly_control.content.controls[0] = chart
+                self.min_max_overlay.content = ft.Text(
+                    f"Min: {global_min:.4g}\nMax: {global_max:.4g}",
+                    size=12,
+                    color=ft.Colors.ON_PRIMARY
+                )
+                self.min_max_overlay.visible = True
                 
             except ImportError:
                 # Fallback for when pandas is not available
@@ -259,15 +288,24 @@ class ImagePane(ft.Container):
                         expand=True,
                     )
                     
-                    self.plotly_control.content = chart
+                    self.plotly_control.content.controls[0] = chart
+                    # Compute min/max manually for fallback
+                    y_vals = [dp.y for dp in data_points]
+                    self.min_max_overlay.content = ft.Text(
+                        f"Min: {min(y_vals):.4g}\nMax: {max(y_vals):.4g}",
+                        size=12,
+                        color=ft.Colors.ON_PRIMARY
+                    )
+                    self.min_max_overlay.visible = True
                 else:
                     raise ValueError("No valid data found")
                 
         except Exception as e:
-            self.plotly_control.content = ft.Text(
+            self.plotly_control.content.controls[0].content = ft.Text(
                 f"Error loading plot: {str(e)}",
                 color=ft.Colors.ON_SURFACE
             )
+            self.min_max_overlay.visible = False
     
     def _on_handle_hover(self, e):
         """Handle hover on resize handle"""
@@ -352,5 +390,3 @@ class ImagePane(ft.Container):
                 allowed_extensions=["svg", "png", "jpg", "jpeg"],
                 file_type=ft.FilePickerFileType.CUSTOM
             )
-    
-    
