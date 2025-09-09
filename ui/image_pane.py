@@ -1,5 +1,5 @@
 import flet as ft
-from flet import LineChart, LineChartData, LineChartDataPoint
+from flet import LineChart, LineChartData, LineChartDataPoint, ChartAxis, ChartAxisLabel
 
 
 class ImagePane(ft.Container):
@@ -28,27 +28,21 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
-        # Overlay for min/max values
-        self.min_max_overlay = ft.Container(
-            content=ft.Text("", size=12, color=ft.Colors.ON_PRIMARY),
-            bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLACK),
-            padding=ft.padding.all(6),
-            border_radius=6,
-            visible=False,
-            right=8,
-            top=8,
-        )
+        # Dynamic axis labels
+        self.x_axis_label = ChartAxisLabel(value="X: -")
+        self.y_axis_label = ChartAxisLabel(value="Y: -")
         
-        # Plotly container for data visualization
+        # Plot container (Stack) – we will add the chart later
+        self.plot_stack = ft.Stack([
+            ft.Container(
+                content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
+                alignment=ft.alignment.center,
+                expand=True,
+            ),
+        ])
+        
         self.plotly_control = ft.Container(
-            content=ft.Stack([
-                ft.Container(
-                    content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
-                    alignment=ft.alignment.center,
-                    expand=True,
-                ),
-                self.min_max_overlay,
-            ]),
+            content=self.plot_stack,
             expand=True,
             visible=False
         )
@@ -147,11 +141,10 @@ class ImagePane(ft.Container):
             working_dir = self.main_app.current_working_dir if self.main_app else os.getcwd()
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
-                self.plotly_control.content.controls[0].content = ft.Text(
+                self.plot_stack.controls[0].content = ft.Text(
                     "No simulation_results.csv found in working directory", 
                     color=ft.Colors.ON_SURFACE
                 )
-                self.min_max_overlay.visible = False
                 return
             
             # Read CSV data - handle space-delimited format
@@ -208,8 +201,20 @@ class ImagePane(ft.Container):
                 x_range = x_max - x_min
                 x_padding = max(x_range * 0.05, 0.1)  # Ensure minimum padding
                 
+                # Build bottom axis (X) with dynamic label
+                bottom_axis = ChartAxis(
+                    labels=[self.x_axis_label],
+                    show_labels=True,
+                )
+                
+                # Build left axis (Y) with dynamic label
+                left_axis = ChartAxis(
+                    labels=[self.y_axis_label],
+                    show_labels=True,
+                )
+                
                 # Create LineChart with proper auto-scaling
-                chart = ft.LineChart(
+                chart = LineChart(
                     data_series=data_series,
                     border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
                     horizontal_grid_lines=ft.ChartGridLines(
@@ -228,16 +233,20 @@ class ImagePane(ft.Container):
                     min_x=x_min - x_padding,
                     max_x=x_max + x_padding,
                     expand=True,
+                    bottom_axis=bottom_axis,
+                    left_axis=left_axis,
+                    on_chart_event=self._on_chart_event,
                 )
                 
-                # Update plot content and overlay
-                self.plotly_control.content.controls[0] = chart
-                self.min_max_overlay.content = ft.Text(
-                    f"Min Y: {y_min:.4g}\nMax Y: {y_max:.4g}",
-                    size=12,
-                    color=ft.Colors.ON_PRIMARY
-                )
-                self.min_max_overlay.visible = True
+                # Keep references for hover lookup
+                self._chart_x = x_data
+                self._chart_ys = [df.iloc[:, i + 1].values for i in range(len(y_columns))]
+                self._x_range = (x_min - x_padding, x_max + x_padding)
+                self._y_range = (y_min - y_padding, y_max + y_padding)
+                
+                # Replace placeholder with live chart
+                self.plot_stack.controls[0] = chart
+                self.plot_stack.update()
                 
             except ImportError:
                 # Fallback for when pandas is not available
@@ -252,7 +261,7 @@ class ImagePane(ft.Container):
                         try:
                             x = float(parts[0])
                             y = float(parts[1])
-                            data_points.append(ft.LineChartDataPoint(x, y))
+                            data_points.append(LineChartDataPoint(x, y))
                         except ValueError:
                             continue
                 
@@ -261,7 +270,7 @@ class ImagePane(ft.Container):
                     y_min = min(y_vals)
                     y_max = max(y_vals)
                     
-                    data_series = [ft.LineChartData(
+                    data_series = [LineChartData(
                         data_points=data_points,
                         stroke_width=3,
                         color=ft.Colors.CYAN,
@@ -269,7 +278,19 @@ class ImagePane(ft.Container):
                         stroke_cap_round=True,
                     )]
                     
-                    chart = ft.LineChart(
+                    # Build bottom axis (X) with dynamic label
+                    bottom_axis = ChartAxis(
+                        labels=[self.x_axis_label],
+                        show_labels=True,
+                    )
+                    
+                    # Build left axis (Y) with dynamic label
+                    left_axis = ChartAxis(
+                        labels=[self.y_axis_label],
+                        show_labels=True,
+                    )
+                    
+                    chart = LineChart(
                         data_series=data_series,
                         border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
                         horizontal_grid_lines=ft.ChartGridLines(
@@ -288,24 +309,52 @@ class ImagePane(ft.Container):
                         min_x=0,
                         max_x=10,
                         expand=True,
+                        bottom_axis=bottom_axis,
+                        left_axis=left_axis,
+                        on_chart_event=self._on_chart_event,
                     )
                     
-                    self.plotly_control.content.controls[0] = chart
-                    self.min_max_overlay.content = ft.Text(
-                        f"Min Y: {y_min:.4g}\nMax Y: {y_max:.4g}",
-                        size=12,
-                        color=ft.Colors.ON_PRIMARY
-                    )
-                    self.min_max_overlay.visible = True
+                    # Keep references for hover lookup
+                    self._chart_x = [dp.x for dp in data_points]
+                    self._chart_ys = [[dp.y for dp in data_points]]
+                    self._x_range = (0, 10)
+                    self._y_range = (y_min - max((y_max - y_min) * 0.1, 0.1),
+                                     y_max + max((y_max - y_min) * 0.1, 0.1))
+                    
+                    # Replace placeholder with live chart
+                    self.plot_stack.controls[0] = chart
+                    self.plot_stack.update()
                 else:
                     raise ValueError("No valid data found")
                 
         except Exception as e:
-            self.plotly_control.content.controls[0].content = ft.Text(
+            self.plot_stack.controls[0].content = ft.Text(
                 f"Error loading plot: {str(e)}",
                 color=ft.Colors.ON_SURFACE
             )
-            self.min_max_overlay.visible = False
+            self.plot_stack.update()
+    
+    def _on_chart_event(self, e):
+        """Update axis labels while the mouse moves over the chart"""
+        if not hasattr(self, '_chart_x') or not hasattr(self, '_chart_ys'):
+            return
+        
+        # e.x and e.y are in logical chart coordinates
+        mx = e.x
+        my = e.y
+        
+        # Clamp to axis ranges
+        x_min, x_max = self._x_range
+        y_min, y_max = self._y_range
+        mx = max(x_min, min(mx, x_max))
+        my = max(y_min, min(my, y_max))
+        
+        # Update axis labels
+        self.x_axis_label.value = f"X: {mx:.4g}"
+        self.y_axis_label.value = f"Y: {my:.4g}"
+        
+        # Trigger chart redraw
+        self.plot_stack.update()
     
     def _on_handle_hover(self, e):
         """Handle hover on resize handle"""
