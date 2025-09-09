@@ -308,8 +308,11 @@ class ImagePane(ft.Container):
                     )
                     
                     # Build left axis (Y) – tick labels
-                    y_ticks = self._make_axis_ticks(y_min - max((y_max - y_min) * 0.1, 0.1),
-                                                    y_max + max((y_max - y_min) * 0.1, 0.1), 5)
+                    y_ticks = self._make_axis_ticks(
+                        y_min - max((y_max - y_min) * 0.1, 0.1),
+                        y_max + max((y_max - y_min) * 0.1, 0.1),
+                        5
+                    )
                     left_axis = ft.ChartAxis(
                         labels=[ft.ChartAxisLabel(value=str(t)) for t in y_ticks],
                         show_labels=True,
@@ -343,8 +346,10 @@ class ImagePane(ft.Container):
                     self._chart_x = [dp.x for dp in data_points]
                     self._chart_ys = [[dp.y for dp in data_points]]
                     self._x_range = (0, 10)
-                    self._y_range = (y_min - max((y_max - y_min) * 0.1, 0.1),
-                                     y_max + max((y_max - y_min) * 0.1, 0.1))
+                    self._y_range = (
+                        y_min - max((y_max - y_min) * 0.1, 0.1),
+                        y_max + max((y_max - y_min) * 0.1, 0.1)
+                    )
                     
                     # Replace placeholder with live chart
                     self.plot_stack.controls[0] = chart
@@ -380,22 +385,35 @@ class ImagePane(ft.Container):
     
     def _on_chart_event(self, e):
         """Update the live-value labels while the mouse moves over the chart"""
+        # Ensure we have chart data stored
         if not hasattr(self, '_chart_x') or not hasattr(self, '_chart_ys'):
             return
         
-        # e.local_x and e.local_y are the logical chart coordinates
-        mx = 1
-        my = 1
+        # The chart event provides the index of the hovered point in e.spots["spot_index"]
+        spot_index = e.spots.get("spot_index") if isinstance(e.spots, dict) else None
+        if spot_index is None:
+            # Fallback: if no spot index, do nothing
+            return
         
-        # Clamp to axis ranges
+        # Guard against out‑of‑range indices
+        if spot_index < 0 or spot_index >= len(self._chart_x):
+            return
+        
+        # Retrieve the X value and the first Y series value for the hovered point
+        x_val = self._chart_x[spot_index]
+        y_vals = [ys[spot_index] for ys in self._chart_ys if spot_index < len(ys)]
+        y_val = y_vals[0] if y_vals else None
+        
+        # Clamp values to the axis ranges (optional but keeps labels tidy)
         x_min, x_max = self._x_range
         y_min, y_max = self._y_range
-        mx = max(x_min, min(mx, x_max))
-        my = max(y_min, min(my, y_max))
+        x_val = max(x_min, min(x_val, x_max))
+        if y_val is not None:
+            y_val = max(y_min, min(y_val, y_max))
         
         # Update live labels
-        self.x_value_text.value = f"X: {mx:.4g}"
-        self.y_value_text.value = f"Y: {my:.4g}"
+        self.x_value_text.value = f"X: {x_val:.4g}"
+        self.y_value_text.value = f"Y: {y_val:.4g}" if y_val is not None else "Y: -"
         self.x_value_text.update()
         self.y_value_text.update()
     
