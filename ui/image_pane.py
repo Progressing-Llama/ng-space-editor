@@ -383,9 +383,9 @@ class ImagePane(ft.Container):
         if not hasattr(self, '_chart_x') or not hasattr(self, '_chart_ys'):
             return
         
-        # e.x and e.y are in logical chart coordinates
-        mx = e.x
-        my = e.y
+        # e.local_x and e.local_y are the logical chart coordinates
+        mx = e.local_x
+        my = e.local_y
         
         # Clamp to axis ranges
         x_min, x_max = self._x_range
