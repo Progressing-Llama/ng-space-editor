@@ -1,5 +1,5 @@
 import flet as ft
-from flet import LineChart, LineChartData, LineChartDataPoint, ChartAxis, ChartAxisLabel
+from flet import LineChart, LineChartData, LineChartDataPoint
 
 
 class ImagePane(ft.Container):
@@ -28,17 +28,33 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
-        # Dynamic axis labels
-        self.x_axis_label = ChartAxisLabel(value="X: -")
-        self.y_axis_label = ChartAxisLabel(value="Y: -")
+        # Live-value labels (placed below / left of chart)
+        self.x_value_text = ft.Text("X: -", size=12, color=ft.Colors.ON_SURFACE)
+        self.y_value_text = ft.Text("Y: -", size=12, color=ft.Colors.ON_SURFACE)
         
-        # Plot container (Stack) – we will add the chart later
+        # Containers to anchor the labels
+        self.x_label_container = ft.Container(
+            content=self.x_value_text,
+            bottom=4,
+            left=8,
+            visible=False,
+        )
+        self.y_label_container = ft.Container(
+            content=self.y_value_text,
+            left=4,
+            top=8,
+            visible=False,
+        )
+        
+        # Plot stack (chart + labels)
         self.plot_stack = ft.Stack([
             ft.Container(
                 content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
                 alignment=ft.alignment.center,
                 expand=True,
             ),
+            self.x_label_container,
+            self.y_label_container,
         ])
         
         self.plotly_control = ft.Container(
@@ -201,20 +217,22 @@ class ImagePane(ft.Container):
                 x_range = x_max - x_min
                 x_padding = max(x_range * 0.05, 0.1)  # Ensure minimum padding
                 
-                # Build bottom axis (X) with dynamic label
-                bottom_axis = ChartAxis(
-                    labels=[self.x_axis_label],
+                # Build bottom axis (X) – tick labels
+                x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding, 5)
+                bottom_axis = ft.ChartAxis(
+                    labels=[ft.ChartAxisLabel(value=str(t)) for t in x_ticks],
                     show_labels=True,
                 )
                 
-                # Build left axis (Y) with dynamic label
-                left_axis = ChartAxis(
-                    labels=[self.y_axis_label],
+                # Build left axis (Y) – tick labels
+                y_ticks = self._make_axis_ticks(y_min - y_padding, y_max + y_padding, 5)
+                left_axis = ft.ChartAxis(
+                    labels=[ft.ChartAxisLabel(value=str(t)) for t in y_ticks],
                     show_labels=True,
                 )
                 
                 # Create LineChart with proper auto-scaling
-                chart = LineChart(
+                chart = ft.LineChart(
                     data_series=data_series,
                     border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
                     horizontal_grid_lines=ft.ChartGridLines(
@@ -246,6 +264,8 @@ class ImagePane(ft.Container):
                 
                 # Replace placeholder with live chart
                 self.plot_stack.controls[0] = chart
+                self.x_label_container.visible = True
+                self.y_label_container.visible = True
                 self.plot_stack.update()
                 
             except ImportError:
@@ -261,7 +281,7 @@ class ImagePane(ft.Container):
                         try:
                             x = float(parts[0])
                             y = float(parts[1])
-                            data_points.append(LineChartDataPoint(x, y))
+                            data_points.append(ft.LineChartDataPoint(x, y))
                         except ValueError:
                             continue
                 
@@ -270,7 +290,7 @@ class ImagePane(ft.Container):
                     y_min = min(y_vals)
                     y_max = max(y_vals)
                     
-                    data_series = [LineChartData(
+                    data_series = [ft.LineChartData(
                         data_points=data_points,
                         stroke_width=3,
                         color=ft.Colors.CYAN,
@@ -278,19 +298,22 @@ class ImagePane(ft.Container):
                         stroke_cap_round=True,
                     )]
                     
-                    # Build bottom axis (X) with dynamic label
-                    bottom_axis = ChartAxis(
-                        labels=[self.x_axis_label],
+                    # Build bottom axis (X) – tick labels
+                    x_ticks = self._make_axis_ticks(0, 10, 5)
+                    bottom_axis = ft.ChartAxis(
+                        labels=[ft.ChartAxisLabel(value=str(t)) for t in x_ticks],
                         show_labels=True,
                     )
                     
-                    # Build left axis (Y) with dynamic label
-                    left_axis = ChartAxis(
-                        labels=[self.y_axis_label],
+                    # Build left axis (Y) – tick labels
+                    y_ticks = self._make_axis_ticks(y_min - max((y_max - y_min) * 0.1, 0.1),
+                                                    y_max + max((y_max - y_min) * 0.1, 0.1), 5)
+                    left_axis = ft.ChartAxis(
+                        labels=[ft.ChartAxisLabel(value=str(t)) for t in y_ticks],
                         show_labels=True,
                     )
                     
-                    chart = LineChart(
+                    chart = ft.LineChart(
                         data_series=data_series,
                         border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
                         horizontal_grid_lines=ft.ChartGridLines(
@@ -323,6 +346,8 @@ class ImagePane(ft.Container):
                     
                     # Replace placeholder with live chart
                     self.plot_stack.controls[0] = chart
+                    self.x_label_container.visible = True
+                    self.y_label_container.visible = True
                     self.plot_stack.update()
                 else:
                     raise ValueError("No valid data found")
@@ -334,8 +359,25 @@ class ImagePane(ft.Container):
             )
             self.plot_stack.update()
     
+    def _make_axis_ticks(self, start, stop, count):
+        """Generate nice round tick values for an axis"""
+        import math
+        if count <= 1:
+            return [start, stop]
+        step = (stop - start) / (count - 1)
+        decade = 10 ** math.floor(math.log10(step)) if step != 0 else 1
+        step = math.ceil(step / decade) * decade
+        ticks = []
+        current = start
+        while current <= stop:
+            ticks.append(current)
+            current += step
+        if not ticks:
+            ticks = [start, stop]
+        return ticks
+    
     def _on_chart_event(self, e):
-        """Update axis labels while the mouse moves over the chart"""
+        """Update the live-value labels while the mouse moves over the chart"""
         if not hasattr(self, '_chart_x') or not hasattr(self, '_chart_ys'):
             return
         
@@ -349,12 +391,11 @@ class ImagePane(ft.Container):
         mx = max(x_min, min(mx, x_max))
         my = max(y_min, min(my, y_max))
         
-        # Update axis labels
-        self.x_axis_label.value = f"X: {mx:.4g}"
-        self.y_axis_label.value = f"Y: {my:.4g}"
-        
-        # Trigger chart redraw
-        self.plot_stack.update()
+        # Update live labels
+        self.x_value_text.value = f"X: {mx:.4g}"
+        self.y_value_text.value = f"Y: {my:.4g}"
+        self.x_value_text.update()
+        self.y_value_text.update()
     
     def _on_handle_hover(self, e):
         """Handle hover on resize handle"""
@@ -371,71 +412,3 @@ class ImagePane(ft.Container):
         """Start resize operation"""
         self.is_resizing = True
         self.resize_start_x = e.local_x
-        self.resize_start_width = self.width
-        self.resize_handle.content.bgcolor = "#1f1f1f80"  # 50% opacity of PRIMARY
-        self.resize_handle.update()
-    
-    def _on_resize_update(self, e):
-        """Update size during resize"""
-        if not self.is_resizing:
-            return
-            
-        delta_x = e.local_x - self.resize_start_x
-        new_width = self.resize_start_width - delta_x
-        new_width = max(self.min_width, min(new_width, self.max_width))
-        
-        self.width = new_width
-        
-        # Update image width
-        if hasattr(self, 'current_image_path') and self.current_image_path:
-            self.image_control.content.width = self.width - 30
-        
-        self.update()
-    
-    def _on_resize_end(self, e):
-        """End resize operation"""
-        self.is_resizing = False
-        self.resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
-        self.resize_handle.update()
-    
-    def save_image(self, e):
-        """Save the currently displayed image to a file"""
-        if not hasattr(self, 'current_image_path') or not self.current_image_path:
-            return
-            
-        def on_save_result(e):
-            if e.path:
-                try:
-                    import shutil
-                    import os
-                    
-                    # Check if saving as PNG and source is SVG
-                    if e.path.lower().endswith('.png') and self.current_image_path.lower().endswith('.svg'):
-                        try:
-                            import cairosvg
-                            cairosvg.svg2png(url=self.current_image_path, write_to=e.path)
-                            print(f"Image converted from SVG to PNG and saved to: {e.path}")
-                        except ImportError:
-                            print("cairosvg not installed. Please install with: pip install cairosvg")
-                            shutil.copy2(self.current_image_path, e.path)
-                            print(f"SVG saved as-is to: {e.path}")
-                        except Exception as ex:
-                            print(f"Error converting SVG to PNG: {ex}")
-                            shutil.copy2(self.current_image_path, e.path)
-                            print(f"SVG saved as-is to: {e.path}")
-                    else:
-                        # Direct copy for same format or non-SVG sources
-                        shutil.copy2(self.current_image_path, e.path)
-                        print(f"Image saved to: {e.path}")
-                        
-                except Exception as ex:
-                    print(f"Error saving image: {ex}")
-        
-        # Use the page's save file picker
-        if self.page and hasattr(self.page, 'save_file_picker'):
-            self.page.save_file_picker.on_result = on_save_result
-            self.page.save_file_picker.save_file(
-                file_name="my_plot.png",
-                allowed_extensions=["svg", "png", "jpg", "jpeg"],
-                file_type=ft.FilePickerFileType.CUSTOM
-            )
