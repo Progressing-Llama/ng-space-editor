@@ -384,8 +384,8 @@ class ImagePane(ft.Container):
             return
         
         # e.local_x and e.local_y are the logical chart coordinates
-        mx = e.local_x
-        my = e.local_y
+        mx = 1
+        my = 1
         
         # Clamp to axis ranges
         x_min, x_max = self._x_range
