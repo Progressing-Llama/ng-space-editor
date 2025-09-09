@@ -390,8 +390,9 @@ class ImagePane(ft.Container):
             return
         
         # The chart event provides the index of the hovered point in e.spots["spot_index"]
-        spot_index = e.spots.get("spot_index") if isinstance(e.spots, dict) else None
-        if spot_index is None:
+        try:
+            spot_index = e.spots["spot_index"]
+        except (TypeError, KeyError):
             # Fallback: if no spot index, do nothing
             return
         
