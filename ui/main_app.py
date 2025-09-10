@@ -5,6 +5,19 @@ from ui.image_pane import ImagePane
 
 import os
 
+import re
+
+def get_text_between(text, start_key, end_key):
+    pattern = re.escape(start_key) + r"(.*?)" + re.escape(end_key)
+    match = re.search(pattern, text, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    return None
+
+def replace_text_between(text, start_key, end_key, replacement):
+    pattern = re.escape(start_key) + r"(.*?)" + re.escape(end_key)
+    return re.sub(pattern, start_key + replacement + end_key, text, flags=re.DOTALL)
+
 class MainApp(ft.Container):
     def __init__(self, on_run_callback=None, open_file_picker=None, save_file_picker=None):
         super().__init__()
@@ -68,19 +81,24 @@ class MainApp(ft.Container):
         
         # Modify code for plot commands if present
         original_text = self.get_editor_text()
-        if ".plot" in original_text:
-            # Delete previous plotted image
-            plot_dir = self.current_working_dir or os.getcwd()
-            try:
-                # Clean up old plot files (globally)
-                svg_files = glob.glob("*.svg")
-                for svg_file in svg_files:
-                    os.remove(svg_file)
-            except:
-                pass  # Ignore errors
-            
-            modified_text = "set hcopydevtype=svg\n" + original_text.replace(".plot", "hardcopy my_plot.svg")
-            self.modified_text = modified_text
+
+        control_cmd_text = get_text_between(original_text, ".control", ".endc")
+        modified_text = "\nset hcopydevtype=svg\n"
+
+        for cmd in control_cmd_text.splitlines():
+            if cmd.strip().startswith("plot"):
+                # Delete previous plotted image
+                plot_dir = self.current_working_dir
+
+                modified_text += cmd.strip().replace("plot", "hardcopy tmp/my_plot.svg ", 1) + "\n"
+                modified_text += (f"wrdata tmp/simulation_results.csv"
+                                  f"{cmd.strip().replace('plot', '')} \n")
+            else:
+                modified_text += cmd.strip() + "\n"
+
+        self.modified_text = replace_text_between(original_text, ".control", ".endc", modified_text)
+
+        print(self.modified_text)
         
         self.show_image_pane(e)
         self.console_pane.show()
@@ -376,10 +394,12 @@ R2 2 0 1k
 * DC sweep command
 .DC V1 0 5 0.1
 
+.control
+run
 * Output commands
-.print DC V(2)
-.plot DC V(2)
-
+print V(2)
+plot V(2)
+.endc
 .end
 """
         else:  # transient
@@ -396,10 +416,13 @@ C1 2 0 1u
 * Transient analysis
 .tran 0.1m 20m
 
+.control
+run
 * Output commands
-.print TRAN V(2)
-.plot TRAN V(2)
+print V(2)
+plot V(2)
 
+.endc
 .end
 """
     
