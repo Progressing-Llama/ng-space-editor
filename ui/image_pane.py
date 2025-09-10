@@ -1,3 +1,6 @@
+import math
+import traceback
+
 import flet as ft
 from flet import LineChart, LineChartData, LineChartDataPoint
 
@@ -136,7 +139,7 @@ class ImagePane(ft.Container):
         
         try:
             # Look for simulation_results.csv in the working directory from main app
-            working_dir = self.main_app.current_working_dir if self.main_app else os.getcwd()
+            working_dir = os.getcwd()
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
                 self.plot_stack.controls[0].content = ft.Text(
@@ -167,29 +170,6 @@ class ImagePane(ft.Container):
                 y_min = float(df.iloc[:, 1:].min().min())
                 y_max = float(df.iloc[:, 1:].max().max())
                 
-                for i, col in enumerate(y_columns):
-                    if i < len(df.columns) - 1:
-                        y_data = df.iloc[:, i + 1].values
-                        data_points = [
-                            ft.LineChartDataPoint(float(x), float(y))
-                            for x, y in zip(x_data, y_data)
-                            if not pd.isna(x) and not pd.isna(y)
-                        ]
-                        
-                        if data_points:
-                            data_series.append(
-                                ft.LineChartData(
-                                    data_points=data_points,
-                                    stroke_width=3,
-                                    color=colors[i % len(colors)],
-                                    curved=True,
-                                    stroke_cap_round=True,
-                                )
-                            )
-                
-                if not data_series:
-                    raise ValueError("No valid data for plotting")
-                
                 # Calculate axis ranges with padding
                 y_range = y_max - y_min
                 y_padding = max(y_range * 0.1, 0.1)  # Ensure minimum padding
@@ -203,8 +183,10 @@ class ImagePane(ft.Container):
                 axis_padding_x = axis_padding_factor * x_padding
                 
                 # Build bottom axis (X) – tick labels
-                x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding)
+                x_ticks, ux, xstep = self._make_axis_ticks(x_min - x_padding, x_max + x_padding)
                 bottom_axis = ft.ChartAxis(
+                    title_size=30,
+                    title=ft.Container(ft.Text(f"x{ux}"), margin=ft.margin.only(left=0)),
                     labels_interval=1,
                     labels=[ft.ChartAxisLabel(value=t, label=ft.Container(
                         ft.Text(
@@ -219,40 +201,82 @@ class ImagePane(ft.Container):
                 )
                 
                 # Build left axis (Y) – tick labels
-                y_ticks = self._make_axis_ticks(int(y_min - y_padding), int(y_max + y_padding))
+                y_ticks, uy, ystep = self._make_axis_ticks((y_min - y_padding), (y_max + y_padding))
                 left_axis = ft.ChartAxis(
+                    title_size=30,
+                    title=ft.Container(ft.Text(f"x{uy}"), margin=ft.margin.only(left=0)),
                     labels_interval=1,
                     labels=[ft.ChartAxisLabel(value=t, label=ft.Container(
                         ft.Text(
                             str(int(t)),
-                            size=12,
+                            size=16,
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.with_opacity(0.5, ft.Colors.ON_SURFACE),
+                            expand=True,
                         ),
-                        margin=ft.margin.only(top=0),
+                        margin=ft.margin.only(top=0), expand=True,
                     )) for t in y_ticks],
                     show_labels=True,
                 )
+
+                for i, col in enumerate(y_columns):
+                    if i < len(df.columns) - 1:
+                        y_data = df.iloc[:, i + 1].values
+                        data_points = [
+                            ft.LineChartDataPoint(float(x)/ux, float(y)/uy)
+                            for x, y in zip(x_data, y_data)
+                            if not pd.isna(x) and not pd.isna(y)
+                        ]
+
+                        if data_points:
+                            data_series.append(
+                                ft.LineChartData(
+                                    data_points=data_points,
+                                    stroke_width=3,
+                                    color=colors[i % len(colors)],
+                                    curved=True,
+                                    stroke_cap_round=True,
+                                )
+                            )
+
+                if not data_series:
+                    raise ValueError("No valid data for plotting")
+
+                # Calculate axis ranges with padding
+                x_data /= ux
+                df.iloc[:, 1:1+len(y_columns)] /= ux
+
+                y_min /= uy
+                y_max /= uy
+                y_range /= uy
+                y_padding /= uy
+                axis_padding_y /= uy
+
+                x_min /= ux
+                x_max /= ux
+                x_range /= ux
+                x_padding /= ux
+                axis_padding_x /= ux
                 
                 # Create LineChart with extra axis padding to avoid edge labels
                 chart = ft.LineChart(
                     data_series=data_series,
                     border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
                     horizontal_grid_lines=ft.ChartGridLines(
-                        interval=1,
+                        interval=ystep,
                         color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
                         width=1
                     ),
                     vertical_grid_lines=ft.ChartGridLines(
-                        interval=1,
+                        interval=xstep,
                         color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
                         width=1
                     ),
                     tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
-                    min_y=y_min - axis_padding_y,
-                    max_y=y_max + axis_padding_y,
-                    min_x=x_min - axis_padding_x,
-                    max_x=x_max + axis_padding_x,
+                    min_y=y_min - ystep,
+                    max_y=y_max + ystep,
+                    min_x=x_min - xstep,
+                    max_x=x_max + xstep,
                     expand=True,
                     bottom_axis=bottom_axis,
                     left_axis=left_axis,
@@ -273,36 +297,71 @@ class ImagePane(ft.Container):
                 print("Pandas is not installed. Please install it to use this feature.")
                 
         except Exception as e:
+            traceback.print_exc()
             self.plot_stack.controls[0].content = ft.Text(
                 f"Error loading plot: {str(e)}",
                 color=ft.Colors.ON_SURFACE
             )
             self.plot_stack.update()
-    
+
     def _make_axis_ticks(self, start, stop, count=None):
-        """Generate nice round tick values for an axis"""
+        """Generate axis ticks with automatic SI-prefix scaling."""
+
+        if start == stop:
+            return [start]
+
+        prefixes = {
+            -12: "p", -9: "n", -6: "u", -3: "m",
+            0: "", 3: "k", 6: "M", 9: "G"
+        }
+
+        rng = abs(stop - start)
+        # Find nearest power of 10 multiple of 3
+        exp3 = int(math.floor(math.log10(rng) / 3) * 3)
+
+        # Clamp to available prefixes
+        exp3 = max(min(exp3, 9), -12)
+
+        scale = 10 ** -exp3
+        prefix = prefixes[exp3]
+
+        scaled_start = start * scale
+        scaled_stop = stop * scale
 
         if count is None:
-            print(list(range(int(start), int(stop) + 1, 2)))
-            return list(range(int(start), int(stop) + 1, 2))
+            step = (scaled_stop - scaled_start) / 5
+        else:
+            step = (scaled_stop - scaled_start) / count
 
-        import math
-        if count <= 1:
-            return [start, stop]
-        step = (stop - start) / (count - 1)
-        decade = 10 ** math.floor(math.log10(step)) if step != 0 else 1
-        step = math.ceil(step / decade) * decade
-        ticks = []
-        current = start
-        while current <= stop:
-            ticks.append(current)
-            current += step
-        if not ticks:
-            ticks = [start, stop]
+        # Round step to a "nice" number (1, 2, 5 × 10^n)
+        exp = math.floor(math.log10(step))
+        frac = step / (10 ** exp)
+        if frac < 1.5:
+            nice_frac = 1
+        elif frac < 3.5:
+            nice_frac = 2
+        elif frac < 7.5:
+            nice_frac = 5
+        else:
+            nice_frac = 10
+        nice_step = nice_frac * 10 ** exp
 
-        print(ticks)
-        return ticks
-    
+        # Generate ticks
+        first = math.floor(scaled_start / nice_step) * nice_step
+        last = math.ceil(scaled_stop / nice_step) * nice_step
+        ticks_scaled = []
+        val = first
+        while val <= last + 1e-12:
+            ticks_scaled.append(val)
+            val += nice_step
+
+        # Scale back to original units
+        ticks = [t / scale for t in ticks_scaled]
+
+        print(ticks_scaled, prefix, scale, nice_step)
+
+        return ticks_scaled, 1/scale, nice_step
+
     def _on_chart_event(self, e):
         """Update the live-value labels while the mouse moves over the chart"""
         # Ensure we have chart data stored
