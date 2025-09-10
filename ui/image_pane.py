@@ -470,7 +470,7 @@ class ImagePane(ft.Container):
         
         # Try to load simulation data
         try:
-            working_dir = os.getcwd()
+            working_dir = os.path.join(os.getcwd(), "tmp")
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             
             if os.path.exists(csv_path):
@@ -515,7 +515,7 @@ class ImagePane(ft.Container):
         
         self.page.dialog = info_dialog
         info_dialog.open = True
-        self.page.update()
+        self.page.open(info_dialog)
     
     def _close_info_dialog(self, dialog):
         """Close the info dialog"""
