@@ -60,6 +60,11 @@ class ImagePane(ft.Container):
                 ft.Row([
                     self.view_toggle,
                     ft.IconButton(
+                        icon=ft.Icons.INFO,
+                        on_click=self.show_info_dialog,
+                        tooltip="Show info"
+                    ),
+                    ft.IconButton(
                         icon=ft.Icons.DOWNLOAD,
                         on_click=self.save_image,
                         tooltip="Save Image"
@@ -442,6 +447,80 @@ class ImagePane(ft.Container):
         self.image_control.visible = True
         self.plotly_control.visible = False
         self.update()
+    
+    def show_info_dialog(self, e):
+        """Show a dialog with information about the current simulation data"""
+        import os
+        import pandas as pd
+        
+        info_content = []
+        
+        # Circuit file location
+        if self.main_app and hasattr(self.main_app, 'editor_area'):
+            current_tab = self.main_app.editor_area.tabs.tabs[self.main_app.editor_area.tabs.selected_index]
+            if hasattr(current_tab, 'file_path') and current_tab.file_path:
+                info_content.append(ft.Text(f"Circuit file: {current_tab.file_path}", size=14))
+            else:
+                info_content.append(ft.Text("Circuit file: Not saved", size=14))
+        else:
+            info_content.append(ft.Text("Circuit file: Unknown", size=14))
+        
+        # Add separator
+        info_content.append(ft.Divider())
+        
+        # Try to load simulation data
+        try:
+            working_dir = os.getcwd()
+            csv_path = os.path.join(working_dir, "simulation_results.csv")
+            
+            if os.path.exists(csv_path):
+                df = pd.read_csv(csv_path, delim_whitespace=True, header=None)
+                df = df.apply(pd.to_numeric, errors='coerce').dropna()
+                
+                if len(df.columns) >= 2:
+                    x_data = df.iloc[:, 0].values
+                    y_data = df.iloc[:, 1:].values.flatten()
+                    
+                    info_content.append(ft.Text(f"Data points: {len(x_data)}", size=14))
+                    info_content.append(ft.Text(f"X range: {x_data.min():.3g} to {x_data.max():.3g}", size=14))
+                    info_content.append(ft.Text(f"Y range: {y_data.min():.3g} to {y_data.max():.3g}", size=14))
+                    
+                    # Show additional series info
+                    if len(df.columns) > 2:
+                        info_content.append(ft.Text(f"Number of series: {len(df.columns) - 1}", size=14))
+                        
+                    # Show file info
+                    file_size = os.path.getsize(csv_path) / 1024  # KB
+                    info_content.append(ft.Text(f"Data file size: {file_size:.1f} KB", size=14))
+                    
+                else:
+                    info_content.append(ft.Text("No valid data for plotting", size=14))
+            else:
+                info_content.append(ft.Text("No simulation data found", size=14))
+                
+        except Exception as e:
+            info_content.append(ft.Text(f"Error loading data: {str(e)}", size=14))
+        
+        # Create and show dialog
+        info_dialog = ft.AlertDialog(
+            title=ft.Text("Simulation Information"),
+            content=ft.Container(
+                content=ft.Column(info_content, spacing=10, tight=True),
+                padding=10
+            ),
+            actions=[
+                ft.TextButton("Close", on_click=lambda e: self._close_info_dialog(info_dialog))
+            ]
+        )
+        
+        self.page.dialog = info_dialog
+        info_dialog.open = True
+        self.page.update()
+    
+    def _close_info_dialog(self, dialog):
+        """Close the info dialog"""
+        dialog.open = False
+        self.page.update()
     
     def save_image(self, e):
         """Save the currently displayed image to a file"""
