@@ -1,4 +1,21 @@
 import subprocess
+import os
+import glob
+
+# Clean up previous simulation outputs
+sim_files = ["./sim.log", "./rc_out.csv", "./simulation_results.csv", "my_plot.svg"]
+for file_path in sim_files:
+    try:
+        os.remove(file_path)
+    except FileNotFoundError:
+        pass  # Ignore if file doesn't exist
+            
+# Also delete any other SVG files from previous runs
+for svg_file in glob.glob("*.svg"):
+    try:
+        os.remove(svg_file)
+    except:
+        pass
 
 # Run ngspice_con on your circuit file
 subprocess.run(["ngspice_con", "-b", "-o", "sim.log", "prac_2.cir"])
