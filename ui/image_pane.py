@@ -213,11 +213,14 @@ class ImagePane(ft.Container):
                 # Calculate axis ranges with padding
                 y_range = y_max - y_min
                 y_padding = max(y_range * 0.1, 0.1)  # Ensure minimum padding
+                axis_padding_factor = 1.2
+                axis_padding_y = axis_padding_factor * y_padding
                 
                 x_min = float(x_data.min())
                 x_max = float(x_data.max())
                 x_range = x_max - x_min
-                x_padding = max(x_range * 0.05, 0.1)  # Ensure minimum padding
+                x_padding = max(x_range * 0.10, 0.1)  # Updated to 10%
+                axis_padding_x = axis_padding_factor * x_padding
                 
                 # Build bottom axis (X) – tick labels
                 x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding, 5)
@@ -233,7 +236,7 @@ class ImagePane(ft.Container):
                     show_labels=True,
                 )
                 
-                # Create LineChart with proper auto-scaling
+                # Create LineChart with extra axis padding to avoid edge labels
                 chart = ft.LineChart(
                     data_series=data_series,
                     border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
@@ -248,10 +251,10 @@ class ImagePane(ft.Container):
                         width=1
                     ),
                     tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
-                    min_y=y_min - y_padding,
-                    max_y=y_max + y_padding,
-                    min_x=x_min - x_padding,
-                    max_x=x_max + x_padding,
+                    min_y=y_min - axis_padding_y,
+                    max_y=y_max + axis_padding_y,
+                    min_x=x_min - axis_padding_x,
+                    max_x=x_max + axis_padding_x,
                     expand=True,
                     bottom_axis=bottom_axis,
                     left_axis=left_axis,
@@ -261,8 +264,8 @@ class ImagePane(ft.Container):
                 # Keep references for hover lookup
                 self._chart_x = x_data
                 self._chart_ys = [df.iloc[:, i + 1].values for i in range(len(y_columns))]
-                self._x_range = (x_min - x_padding, x_max + x_padding)
-                self._y_range = (y_min - y_padding, y_max + y_padding)
+                self._x_range = (x_min - axis_padding_x, x_max + axis_padding_x)
+                self._y_range = (y_min - axis_padding_y, y_max + axis_padding_y)
                 
                 # Replace placeholder with live chart
                 self.plot_stack.controls[0] = chart
