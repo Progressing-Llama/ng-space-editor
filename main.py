@@ -13,23 +13,23 @@ def on_run_clicked(app):
     editor_text = app.get_editor_text()
     
     # Use the directory from the last file operation or current dir
-    save_dir = app.current_working_dir if app.current_working_dir else os.getcwd()
+    save_dir = os.path.join(os.getcwd(), "tmp")
     
     # Delete existing log and output image
     log_file = os.path.join(save_dir, "sim.log")
     image_file = os.path.join(save_dir, "my_plot.svg")
+    sim_csv_file = os.path.join(save_dir, "simulation_results.csv")
     
     if os.path.exists(log_file):
         os.remove(log_file)
     if os.path.exists(image_file):
         os.remove(image_file)
+    if os.path.exists(sim_csv_file):
+        os.remove(sim_csv_file)
     
     # Get current tab filename or use default
     import os
-    current_tab_name = "circuit.cir"
-    if app.editor_area.tabs.tabs:
-        current_tab = app.editor_area.tabs.tabs[app.editor_area.tabs.selected_index]
-        current_tab_name = current_tab.text
+    current_tab_name = "tmp.cir"
     
     circuit_file = os.path.join(save_dir, current_tab_name)
     with open(circuit_file, "w") as f:
@@ -39,11 +39,19 @@ def on_run_clicked(app):
     start_time = datetime.datetime.now()
     start_time_str = start_time.strftime("%Y-%m-%d %H:%M:%S")
     
-    # Run ngspice with the circuit file in the working directory
+    # Run ngspice with the circuit file
+    print(save_dir)
     subprocess.run(
-        ["ngspice_con", "-b", "-o", "sim.log", current_tab_name],
-        cwd=save_dir
+        ["ngspice_con", "-b", "-o", log_file, circuit_file]
     )
+
+    if app.editor_area.tabs.tabs:
+        current_tab = app.editor_area.tabs.tabs[app.editor_area.tabs.selected_index]
+        current_tab_name = current_tab.text
+
+    run_info = {
+        "filename": os.path.join(app.current_working_dir, current_tab_name)
+    }
     
     # Calculate runtime
     end_time = datetime.datetime.now()
