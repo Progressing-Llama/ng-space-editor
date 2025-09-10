@@ -28,33 +28,13 @@ class ImagePane(ft.Container):
             expand=True,
         )
         
-        # Live-value labels (placed below / left of chart)
-        self.x_value_text = ft.Text("X: -", size=12, color=ft.Colors.ON_SURFACE)
-        self.y_value_text = ft.Text("Y: -", size=12, color=ft.Colors.ON_SURFACE)
-        
-        # Containers to anchor the labels
-        self.x_label_container = ft.Container(
-            content=self.x_value_text,
-            bottom=4,
-            left=8,
-            visible=False,
-        )
-        self.y_label_container = ft.Container(
-            content=self.y_value_text,
-            left=4,
-            top=8,
-            visible=False,
-        )
-        
         # Plot stack (chart + labels)
         self.plot_stack = ft.Stack([
             ft.Container(
                 content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
                 alignment=ft.alignment.center,
                 expand=True,
-            ),
-            self.x_label_container,
-            self.y_label_container,
+            )
         ])
         
         self.plotly_control = ft.Container(
@@ -223,16 +203,34 @@ class ImagePane(ft.Container):
                 axis_padding_x = axis_padding_factor * x_padding
                 
                 # Build bottom axis (X) – tick labels
-                x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding, 5)
+                x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding)
                 bottom_axis = ft.ChartAxis(
-                    labels=[ft.ChartAxisLabel(value=str(t)) for t in x_ticks],
+                    labels_interval=1,
+                    labels=[ft.ChartAxisLabel(value=t, label=ft.Container(
+                        ft.Text(
+                            str(int(t)),
+                            size=16,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.with_opacity(0.5, ft.Colors.ON_SURFACE),
+                        ),
+                        margin=ft.margin.only(top=0),
+                    )) for t in x_ticks],
                     show_labels=True,
                 )
                 
                 # Build left axis (Y) – tick labels
-                y_ticks = self._make_axis_ticks(y_min - y_padding, y_max + y_padding, 5)
+                y_ticks = self._make_axis_ticks(int(y_min - y_padding), int(y_max + y_padding))
                 left_axis = ft.ChartAxis(
-                    labels=[ft.ChartAxisLabel(value=str(t)) for t in y_ticks],
+                    labels_interval=1,
+                    labels=[ft.ChartAxisLabel(value=t, label=ft.Container(
+                        ft.Text(
+                            str(int(t)),
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color=ft.Colors.with_opacity(0.5, ft.Colors.ON_SURFACE),
+                        ),
+                        margin=ft.margin.only(top=0),
+                    )) for t in y_ticks],
                     show_labels=True,
                 )
                 
@@ -269,104 +267,10 @@ class ImagePane(ft.Container):
                 
                 # Replace placeholder with live chart
                 self.plot_stack.controls[0] = chart
-                self.x_label_container.visible = True
-                self.y_label_container.visible = True
                 self.plot_stack.update()
                 
             except ImportError:
-                # Fallback for when pandas is not available
-                with open(csv_path, 'r') as f:
-                    lines = f.readlines()
-                
-                # Parse data manually
-                data_points = []
-                for line in lines:
-                    parts = line.strip().split()
-                    if len(parts) >= 2:
-                        try:
-                            x = float(parts[0])
-                            y = float(parts[1])
-                            data_points.append(ft.LineChartDataPoint(x, y))
-                        except ValueError:
-                            continue
-                
-                if data_points:
-                    x_vals = [dp.x for dp in data_points]
-                    y_vals = [dp.y for dp in data_points]
-                    x_min = min(x_vals)
-                    x_max = max(x_vals)
-                    y_min = min(y_vals)
-                    y_max = max(y_vals)
-                    
-                    data_series = [ft.LineChartData(
-                        data_points=data_points,
-                        stroke_width=3,
-                        color=ft.Colors.CYAN,
-                        curved=True,
-                        stroke_cap_round=True,
-                    )]
-                    
-                    # Calculate padding for axis
-                    axis_padding_factor = 1.2
-                    x_range = x_max - x_min
-                    x_padding = max(x_range * 0.10, 0.1)
-                    y_range = y_max - y_min
-                    y_padding = max(y_range * 0.10, 0.1)
-                    axis_padding_x = axis_padding_factor * x_padding
-                    axis_padding_y = axis_padding_factor * y_padding
-                    
-                    # Build bottom axis (X) – tick labels using padded data range
-                    x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding, 5)
-                    bottom_axis = ft.ChartAxis(
-                        labels=[ft.ChartAxisLabel(value=str(t)) for t in x_ticks],
-                        show_labels=True,
-                    )
-                    
-                    # Build left axis (Y) – tick labels using padded data range
-                    y_ticks = self._make_axis_ticks(y_min - y_padding, y_max + y_padding, 5)
-                    left_axis = ft.ChartAxis(
-                        labels=[ft.ChartAxisLabel(value=str(t)) for t in y_ticks],
-                        show_labels=True,
-                    )
-                    
-                    # Create LineChart with extended axis ranges to avoid edge labels
-                    chart = ft.LineChart(
-                        data_series=data_series,
-                        border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
-                        horizontal_grid_lines=ft.ChartGridLines(
-                            interval=1,
-                            color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
-                            width=1
-                        ),
-                        vertical_grid_lines=ft.ChartGridLines(
-                            interval=1,
-                            color=ft.Colors.with_opacity(0.2, ft.Colors.ON_SURFACE),
-                            width=1
-                        ),
-                        tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
-                        min_y=y_min - axis_padding_y,
-                        max_y=y_max + axis_padding_y,
-                        min_x=x_min - axis_padding_x,
-                        max_x=x_max + axis_padding_x,
-                        expand=True,
-                        bottom_axis=bottom_axis,
-                        left_axis=left_axis,
-                        on_chart_event=self._on_chart_event,
-                    )
-                    
-                    # Keep references for hover lookup
-                    self._chart_x = x_vals
-                    self._chart_ys = [y_vals]
-                    self._x_range = (x_min - axis_padding_x, x_max + axis_padding_x)
-                    self._y_range = (y_min - axis_padding_y, y_max + axis_padding_y)
-                    
-                    # Replace placeholder with live chart
-                    self.plot_stack.controls[0] = chart
-                    self.x_label_container.visible = True
-                    self.y_label_container.visible = True
-                    self.plot_stack.update()
-                else:
-                    raise ValueError("No valid data found")
+                print("Pandas is not installed. Please install it to use this feature.")
                 
         except Exception as e:
             self.plot_stack.controls[0].content = ft.Text(
@@ -375,8 +279,13 @@ class ImagePane(ft.Container):
             )
             self.plot_stack.update()
     
-    def _make_axis_ticks(self, start, stop, count):
+    def _make_axis_ticks(self, start, stop, count=None):
         """Generate nice round tick values for an axis"""
+
+        if count is None:
+            print(list(range(int(start), int(stop) + 1, 2)))
+            return list(range(int(start), int(stop) + 1, 2))
+
         import math
         if count <= 1:
             return [start, stop]
@@ -390,6 +299,8 @@ class ImagePane(ft.Container):
             current += step
         if not ticks:
             ticks = [start, stop]
+
+        print(ticks)
         return ticks
     
     def _on_chart_event(self, e):
@@ -401,7 +312,7 @@ class ImagePane(ft.Container):
         # The chart event provides the index of the hovered point in e.spots["spot_index"]
         try:
             spot_index = e.spots[0]["spot_index"]
-        except (TypeError, KeyError):
+        except (TypeError, KeyError, IndexError):
             # Fallback: if no spot index, do nothing
             return
         
@@ -417,12 +328,6 @@ class ImagePane(ft.Container):
         # Clamp values to the axis ranges (optional but keeps labels tidy)
         x_min, x_max = self._x_range
         y_min, y_max = self._y_range
-
-        print(x_val, y_val)
-        
-        # Update live labels
-        self.x_value_text.value = f"X: {x_val:.4g}"
-        self.y_value_text.value = f"Y: {y_val:.4g}" if y_val is not None else "Y: -"
     
     def _on_handle_hover(self, e):
         """Handle hover on resize handle"""
