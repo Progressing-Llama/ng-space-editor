@@ -60,18 +60,28 @@ class MainApp(ft.Container):
         if not self.is_file_loaded():
             self.show_message("Please load or create a file before running.")
             return
+        
+        # Clear outputs from previous run
+        print("Clearing outputs...")
+        self.console_pane.clear()
+        self.image_pane.clear()
+        
         # Modify code for plot commands if present
         original_text = self.get_editor_text()
         if ".plot" in original_text:
             # Delete previous plotted image
             plot_dir = self.current_working_dir or os.getcwd()
-            plot_path = os.path.join(plot_dir, "my_plot.svg")
-            if os.path.exists(plot_path):
-                os.remove(plot_path)
-            # Clear the image pane
-            self.image_pane.set_image(None)
+            try:
+                # Clean up old plot files (globally)
+                svg_files = glob.glob("*.svg")
+                for svg_file in svg_files:
+                    os.remove(svg_file)
+            except:
+                pass  # Ignore errors
+            
             modified_text = "set hcopydevtype=svg\n" + original_text.replace(".plot", "hardcopy my_plot.svg")
             self.modified_text = modified_text
+        
         self.show_image_pane(e)
         self.console_pane.show()
         if self.on_run_callback:

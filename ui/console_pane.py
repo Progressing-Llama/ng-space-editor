@@ -81,6 +81,7 @@ class ConsolePane(ft.Container):
     
     def clear(self):
         """Clear the console content"""
+        self.console_header.value = ""
         self.console_output.value = ""
         self.update()
     
