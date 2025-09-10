@@ -288,7 +288,10 @@ class ImagePane(ft.Container):
                             continue
                 
                 if data_points:
+                    x_vals = [dp.x for dp in data_points]
                     y_vals = [dp.y for dp in data_points]
+                    x_min = min(x_vals)
+                    x_max = max(x_vals)
                     y_min = min(y_vals)
                     y_max = max(y_vals)
                     
@@ -300,24 +303,30 @@ class ImagePane(ft.Container):
                         stroke_cap_round=True,
                     )]
                     
-                    # Build bottom axis (X) – tick labels
-                    x_ticks = self._make_axis_ticks(0, 10, 5)
+                    # Calculate padding for axis
+                    axis_padding_factor = 1.2
+                    x_range = x_max - x_min
+                    x_padding = max(x_range * 0.10, 0.1)
+                    y_range = y_max - y_min
+                    y_padding = max(y_range * 0.10, 0.1)
+                    axis_padding_x = axis_padding_factor * x_padding
+                    axis_padding_y = axis_padding_factor * y_padding
+                    
+                    # Build bottom axis (X) – tick labels using padded data range
+                    x_ticks = self._make_axis_ticks(x_min - x_padding, x_max + x_padding, 5)
                     bottom_axis = ft.ChartAxis(
                         labels=[ft.ChartAxisLabel(value=str(t)) for t in x_ticks],
                         show_labels=True,
                     )
                     
-                    # Build left axis (Y) – tick labels
-                    y_ticks = self._make_axis_ticks(
-                        y_min - max((y_max - y_min) * 0.1, 0.1),
-                        y_max + max((y_max - y_min) * 0.1, 0.1),
-                        5
-                    )
+                    # Build left axis (Y) – tick labels using padded data range
+                    y_ticks = self._make_axis_ticks(y_min - y_padding, y_max + y_padding, 5)
                     left_axis = ft.ChartAxis(
                         labels=[ft.ChartAxisLabel(value=str(t)) for t in y_ticks],
                         show_labels=True,
                     )
                     
+                    # Create LineChart with extended axis ranges to avoid edge labels
                     chart = ft.LineChart(
                         data_series=data_series,
                         border=ft.border.all(2, ft.Colors.with_opacity(0.3, ft.Colors.ON_SURFACE)),
@@ -332,10 +341,10 @@ class ImagePane(ft.Container):
                             width=1
                         ),
                         tooltip_bgcolor=ft.Colors.with_opacity(0.8, ft.Colors.BLUE_GREY),
-                        min_y=y_min - max((y_max - y_min) * 0.1, 0.1),
-                        max_y=y_max + max((y_max - y_min) * 0.1, 0.1),
-                        min_x=0,
-                        max_x=10,
+                        min_y=y_min - axis_padding_y,
+                        max_y=y_max + axis_padding_y,
+                        min_x=x_min - axis_padding_x,
+                        max_x=x_max + axis_padding_x,
                         expand=True,
                         bottom_axis=bottom_axis,
                         left_axis=left_axis,
@@ -343,13 +352,10 @@ class ImagePane(ft.Container):
                     )
                     
                     # Keep references for hover lookup
-                    self._chart_x = [dp.x for dp in data_points]
-                    self._chart_ys = [[dp.y for dp in data_points]]
-                    self._x_range = (0, 10)
-                    self._y_range = (
-                        y_min - max((y_max - y_min) * 0.1, 0.1),
-                        y_max + max((y_max - y_min) * 0.1, 0.1)
-                    )
+                    self._chart_x = x_vals
+                    self._chart_ys = [y_vals]
+                    self._x_range = (x_min - axis_padding_x, x_max + axis_padding_x)
+                    self._y_range = (y_min - axis_padding_y, y_max + axis_padding_y)
                     
                     # Replace placeholder with live chart
                     self.plot_stack.controls[0] = chart

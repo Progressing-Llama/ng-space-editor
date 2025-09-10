@@ -23,14 +23,21 @@ vout = df[1].values
 fig, ax = plt.subplots(figsize=(6,4))
 ax.plot(time, vout, label="V(out)", color="yellow")
 
+# Set 5% margin to avoid edge labels
+ax.margins(x=0.05, y=0.05)
+
 ax.set_xlabel("Time", color="white")
 ax.set_ylabel("Voltage (V)", color="white")
 ax.set_title("Transient Response", color="white")
 
 # ✅ ngspice-like auto scaling for axis units
-formatter = ScalarFormatter(useMathText=True)
-formatter.set_powerlimits((-3, 3))  # auto switch between e.g. s, ms, µs
-ax.xaxis.set_major_formatter(formatter)
+formatter_x = ScalarFormatter(useMathText=True)
+formatter_x.set_powerlimits((-3, 3))  # auto switch between e.g. s, ms, µs
+ax.xaxis.set_major_formatter(formatter_x)
+
+formatter_y = ScalarFormatter(useMathText=True)
+formatter_y.set_powerlimits((-3, 3))
+ax.yaxis.set_major_formatter(formatter_y)
 
 # ngspice dark theme
 ax.set_facecolor("black")
