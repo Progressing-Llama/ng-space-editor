@@ -455,14 +455,24 @@ class ImagePane(ft.Container):
         
         info_content = []
         
-        # Circuit file location
-        if self.main_app and hasattr(self.main_app, 'editor_area'):
-            current_tab = self.main_app.editor_area.tabs.tabs[self.main_app.editor_area.tabs.selected_index]
-            if hasattr(current_tab, 'file_path') and current_tab.file_path:
-                info_content.append(ft.Text(f"Circuit file: {current_tab.file_path}", size=14))
+        # Circuit file location - use the file in tmp directory that was actually simulated
+        try:
+            working_dir = os.path.join(os.getcwd(), "tmp")
+            circuit_path = os.path.join(working_dir, "circuit.cir")
+            
+            if os.path.exists(circuit_path):
+                info_content.append(ft.Text(f"Circuit file: {circuit_path}", size=14))
             else:
-                info_content.append(ft.Text("Circuit file: Not saved", size=14))
-        else:
+                # Fallback to current tab if tmp file doesn't exist
+                if self.main_app and hasattr(self.main_app, 'editor_area'):
+                    current_tab = self.main_app.editor_area.tabs.tabs[self.main_app.editor_area.tabs.selected_index]
+                    if hasattr(current_tab, 'file_path') and current_tab.file_path:
+                        info_content.append(ft.Text(f"Circuit file: {current_tab.file_path}", size=14))
+                    else:
+                        info_content.append(ft.Text("Circuit file: Not saved", size=14))
+                else:
+                    info_content.append(ft.Text("Circuit file: Unknown", size=14))
+        except Exception:
             info_content.append(ft.Text("Circuit file: Unknown", size=14))
         
         # Add separator
