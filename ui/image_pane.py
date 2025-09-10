@@ -391,7 +391,7 @@ class ImagePane(ft.Container):
         
         # The chart event provides the index of the hovered point in e.spots["spot_index"]
         try:
-            spot_index = e.spots["spot_index"]
+            spot_index = e.spots[0]["spot_index"]
         except (TypeError, KeyError):
             # Fallback: if no spot index, do nothing
             return
@@ -408,15 +408,12 @@ class ImagePane(ft.Container):
         # Clamp values to the axis ranges (optional but keeps labels tidy)
         x_min, x_max = self._x_range
         y_min, y_max = self._y_range
-        x_val = max(x_min, min(x_val, x_max))
-        if y_val is not None:
-            y_val = max(y_min, min(y_val, y_max))
+
+        print(x_val, y_val)
         
         # Update live labels
         self.x_value_text.value = f"X: {x_val:.4g}"
         self.y_value_text.value = f"Y: {y_val:.4g}" if y_val is not None else "Y: -"
-        self.x_value_text.update()
-        self.y_value_text.update()
     
     def _on_handle_hover(self, e):
         """Handle hover on resize handle"""
