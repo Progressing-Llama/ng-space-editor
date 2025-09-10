@@ -371,6 +371,19 @@ class ImagePane(ft.Container):
         self.resize_handle.content.bgcolor = ft.Colors.TRANSPARENT
         self.resize_handle.update()
     
+    def clear(self):
+        """Clear the image and plot displays"""
+        self.image_control.content = ft.Text("No image loaded", color=ft.Colors.ON_SURFACE)
+        self.plot_stack.controls[0] = ft.Container(
+            content=ft.Text("No simulation data available", color=ft.Colors.ON_SURFACE),
+            alignment=ft.alignment.center,
+            expand=True,
+        )
+        self.view_toggle.value = False
+        self.image_control.visible = True
+        self.plotly_control.visible = False
+        self.update()
+    
     def save_image(self, e):
         """Save the currently displayed image to a file"""
         if not hasattr(self, 'current_image_path') or not self.current_image_path:
