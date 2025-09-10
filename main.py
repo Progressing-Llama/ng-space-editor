@@ -72,6 +72,9 @@ def on_run_clicked(app):
     header_text = f"Run started: {start_time_str} | Runtime: {runtime.total_seconds():.2f}s"
     app.update_console(header_text, console_text)
     
+    # Store run info in image pane for info dialog
+    app.image_pane.last_run_info = run_info
+    
     # Look for the image in the working directory
     image_found = True
     try:
