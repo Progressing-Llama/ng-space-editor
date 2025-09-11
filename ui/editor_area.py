@@ -45,15 +45,6 @@ class EditorArea(ft.Container):
             content_padding=10,
         )
         
-        # Add predictive text functionality
-        text_field.on_change = lambda e: self._on_text_change(e, text_field)
-        
-        new_tab = ft.Tab(
-            text=filename,
-            content=text_field
-        )
-        new_tab.file_path = file_path  # Store file path for session restore
-        
         # Create prediction dropdown (initially hidden)
         prediction_dropdown = ft.Dropdown(
             options=[],
@@ -82,12 +73,14 @@ class EditorArea(ft.Container):
             expand=True
         )
         
-        new_tab.content = tab_content
-        new_tab.text_field = text_field
-        new_tab.prediction_dropdown = prediction_dropdown
+        # Add predictive text functionality
+        text_field.on_change = lambda e: self._on_text_change(e, text_field, prediction_dropdown, tab_content.controls[1])
         
-        # Store references for prediction functionality
-        text_field._prediction_container = tab_content.controls[1]
+        new_tab = ft.Tab(
+            text=filename,
+            content=tab_content
+        )
+        new_tab.file_path = file_path  # Store file path for session restore
         
         self.tabs.tabs.append(new_tab)
         self.tabs.selected_index = len(self.tabs.tabs) - 1
@@ -156,60 +149,57 @@ class EditorArea(ft.Container):
             return None
             
         active_tab = self.tabs.tabs[self.tabs.selected_index]
-        text_field = active_tab.text_field
+        text_field = active_tab.content.controls[0]  # Get the actual text field
         
         if hasattr(text_field, 'value'):
             return text_field.value
         return None
 
-    def _on_text_change(self, e, text_field):
+    def _on_text_change(self, e, text_field, dropdown, container):
         """Handle text changes for predictive text"""
-        if not hasattr(text_field, '_prediction_container'):
-            return
-            
         text = text_field.value
-        cursor_pos = text_field.cursor_position
         
-        # Check for "V(" pattern
-        if cursor_pos >= 2 and text[cursor_pos-2:cursor_pos] == "V(":
-            # Extract nodes from the current netlist
-            nodes = self._extract_nodes(text)
-            
-            # Show prediction dropdown
-            dropdown = text_field._prediction_container.content.content
-            container = text_field._prediction_container
-            
-            dropdown.options = [ft.dropdown.Option(node) for node in nodes[:10]]  # Limit to 10 suggestions
-            container.visible = bool(nodes)
-            container.update()
-            
-            # Auto-close bracket and position cursor
-            new_text = text[:cursor_pos] + ")" + text[cursor_pos:]
-            text_field.value = new_text
-            text_field.cursor_position = cursor_pos
-            text_field.update()
-            
-            # Handle dropdown selection
-            def on_select(e):
-                if e.control.value:
-                    # Replace "V()" with selected node
-                    before_bracket = text[:cursor_pos-1]
-                    after_bracket = text[cursor_pos:]
-                    new_text = before_bracket + e.control.value + ")" + after_bracket
-                    text_field.value = new_text
-                    text_field.cursor_position = len(before_bracket + e.control.value + ")")
-                    text_field.update()
-                    
-                container.visible = False
+        # Find the last occurrence of "V(" in the text
+        last_v_pos = text.rfind("V(")
+        if last_v_pos != -1:
+            # Check if there's a closing bracket after V(
+            close_bracket_pos = text.find(")", last_v_pos + 2)
+            if close_bracket_pos == -1 or close_bracket_pos > last_v_pos + 2:
+                # No closing bracket or it's too far, show suggestions
+                nodes = self._extract_nodes(text)
+                
+                dropdown.options = [ft.dropdown.Option(node) for node in nodes[:10]]
+                container.visible = bool(nodes)
                 container.update()
                 
-            dropdown.on_change = on_select
-            
+                # Auto-close bracket
+                if close_bracket_pos == -1:
+                    new_text = text[:last_v_pos + 2] + ")" + text[last_v_pos + 2:]
+                    text_field.value = new_text
+                    text_field.update()
+                
+                # Handle dropdown selection
+                def on_select(select_event):
+                    if select_event.control.value:
+                        # Replace "V()" with selected node
+                        before_bracket = text[:last_v_pos + 2]  # Include "V("
+                        after_bracket = text[last_v_pos + 2:]    # After "V("
+                        new_text = before_bracket + select_event.control.value + ")" + after_bracket
+                        text_field.value = new_text
+                        text_field.update()
+                        
+                    container.visible = False
+                    container.update()
+                    
+                dropdown.on_change = on_select
+            else:
+                # Already has closing bracket, hide dropdown
+                container.visible = False
+                container.update()
         else:
-            # Hide dropdown when not in prediction context
-            if hasattr(text_field, '_prediction_container'):
-                text_field._prediction_container.visible = False
-                text_field._prediction_container.update()
+            # No V( found, hide dropdown
+            container.visible = False
+            container.update()
 
     def _extract_nodes(self, text):
         """Extract node names from the netlist content"""
