@@ -59,7 +59,6 @@ class EditorArea(ft.Container):
             options=[],
             width=150,
             visible=False,
-            height=200,
             dense=True,
         )
         
@@ -68,11 +67,16 @@ class EditorArea(ft.Container):
             controls=[
                 text_field,
                 ft.Container(
-                    content=prediction_dropdown,
+                    content=ft.Container(
+                        content=prediction_dropdown,
+                        height=200,
+                        bgcolor=ft.Colors.SURFACE,
+                        border=ft.border.all(1, ft.Colors.OUTLINE),
+                        border_radius=5,
+                    ),
                     right=10,
                     top=40,
                     visible=False,
-                    ref=prediction_dropdown
                 )
             ],
             expand=True
@@ -81,6 +85,9 @@ class EditorArea(ft.Container):
         new_tab.content = tab_content
         new_tab.text_field = text_field
         new_tab.prediction_dropdown = prediction_dropdown
+        
+        # Store references for prediction functionality
+        text_field._prediction_container = tab_content.controls[1]
         
         self.tabs.tabs.append(new_tab)
         self.tabs.selected_index = len(self.tabs.tabs) - 1
@@ -157,7 +164,7 @@ class EditorArea(ft.Container):
 
     def _on_text_change(self, e, text_field):
         """Handle text changes for predictive text"""
-        if not hasattr(text_field, '_prediction_dropdown'):
+        if not hasattr(text_field, '_prediction_container'):
             return
             
         text = text_field.value
@@ -169,10 +176,12 @@ class EditorArea(ft.Container):
             nodes = self._extract_nodes(text)
             
             # Show prediction dropdown
-            dropdown = text_field._prediction_dropdown
+            dropdown = text_field._prediction_container.content.content
+            container = text_field._prediction_container
+            
             dropdown.options = [ft.dropdown.Option(node) for node in nodes[:10]]  # Limit to 10 suggestions
-            dropdown.visible = bool(nodes)
-            dropdown.update()
+            container.visible = bool(nodes)
+            container.update()
             
             # Auto-close bracket and position cursor
             new_text = text[:cursor_pos] + ")" + text[cursor_pos:]
@@ -191,15 +200,16 @@ class EditorArea(ft.Container):
                     text_field.cursor_position = len(before_bracket + e.control.value + ")")
                     text_field.update()
                     
-                dropdown.visible = False
-                dropdown.update()
+                container.visible = False
+                container.update()
                 
             dropdown.on_change = on_select
             
         else:
             # Hide dropdown when not in prediction context
-            text_field._prediction_dropdown.visible = False
-            text_field._prediction_dropdown.update()
+            if hasattr(text_field, '_prediction_container'):
+                text_field._prediction_container.visible = False
+                text_field._prediction_container.update()
 
     def _extract_nodes(self, text):
         """Extract node names from the netlist content"""
