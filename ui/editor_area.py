@@ -37,17 +37,51 @@ class EditorArea(ft.Container):
     
     def add_new_tab(self, filename, content="", file_path=None):
         """Add a new tab with the given filename and content"""
+        text_field = ft.TextField(
+            value=content,
+            multiline=True,
+            expand=True,
+            border_color=ft.Colors.TRANSPARENT,
+            content_padding=10,
+        )
+        
+        # Add predictive text functionality
+        text_field.on_change = lambda e: self._on_text_change(e, text_field)
+        
         new_tab = ft.Tab(
             text=filename,
-            content=ft.TextField(
-                value=content,
-                multiline=True,
-                expand=True,
-                border_color=ft.Colors.TRANSPARENT,
-                content_padding=10,
-            )
+            content=text_field
         )
         new_tab.file_path = file_path  # Store file path for session restore
+        
+        # Create prediction dropdown (initially hidden)
+        prediction_dropdown = ft.Dropdown(
+            options=[],
+            width=150,
+            visible=False,
+            height=200,
+            dense=True,
+        )
+        
+        # Stack for text field and dropdown
+        tab_content = ft.Stack(
+            controls=[
+                text_field,
+                ft.Container(
+                    content=prediction_dropdown,
+                    right=10,
+                    top=40,
+                    visible=False,
+                    ref=prediction_dropdown
+                )
+            ],
+            expand=True
+        )
+        
+        new_tab.content = tab_content
+        new_tab.text_field = text_field
+        new_tab.prediction_dropdown = prediction_dropdown
+        
         self.tabs.tabs.append(new_tab)
         self.tabs.selected_index = len(self.tabs.tabs) - 1
         self.welcome_message.visible = False
@@ -115,8 +149,76 @@ class EditorArea(ft.Container):
             return None
             
         active_tab = self.tabs.tabs[self.tabs.selected_index]
-        text_field = active_tab.content
+        text_field = active_tab.text_field
         
         if hasattr(text_field, 'value'):
             return text_field.value
         return None
+
+    def _on_text_change(self, e, text_field):
+        """Handle text changes for predictive text"""
+        if not hasattr(text_field, '_prediction_dropdown'):
+            return
+            
+        text = text_field.value
+        cursor_pos = text_field.cursor_position
+        
+        # Check for "V(" pattern
+        if cursor_pos >= 2 and text[cursor_pos-2:cursor_pos] == "V(":
+            # Extract nodes from the current netlist
+            nodes = self._extract_nodes(text)
+            
+            # Show prediction dropdown
+            dropdown = text_field._prediction_dropdown
+            dropdown.options = [ft.dropdown.Option(node) for node in nodes[:10]]  # Limit to 10 suggestions
+            dropdown.visible = bool(nodes)
+            dropdown.update()
+            
+            # Auto-close bracket and position cursor
+            new_text = text[:cursor_pos] + ")" + text[cursor_pos:]
+            text_field.value = new_text
+            text_field.cursor_position = cursor_pos
+            text_field.update()
+            
+            # Handle dropdown selection
+            def on_select(e):
+                if e.control.value:
+                    # Replace "V()" with selected node
+                    before_bracket = text[:cursor_pos-1]
+                    after_bracket = text[cursor_pos:]
+                    new_text = before_bracket + e.control.value + ")" + after_bracket
+                    text_field.value = new_text
+                    text_field.cursor_position = len(before_bracket + e.control.value + ")")
+                    text_field.update()
+                    
+                dropdown.visible = False
+                dropdown.update()
+                
+            dropdown.on_change = on_select
+            
+        else:
+            # Hide dropdown when not in prediction context
+            text_field._prediction_dropdown.visible = False
+            text_field._prediction_dropdown.update()
+
+    def _extract_nodes(self, text):
+        """Extract node names from the netlist content"""
+        nodes = set()
+        
+        # Parse each line for node references
+        lines = text.split('\n')
+        for line in lines:
+            line = line.strip()
+            if line and not line.startswith('*') and not line.startswith('.'):
+                # Split by whitespace
+                parts = line.split()
+                if len(parts) >= 3:
+                    # Skip the component name and get the nodes
+                    for part in parts[1:]:
+                        if part.isdigit() or (part.startswith('V') and part[1:].isdigit()):
+                            nodes.add(part)
+        
+        # Add common node names
+        nodes.update(['0', 'GND', 'gnd', 'ground'])
+        
+        return sorted(list(nodes))
