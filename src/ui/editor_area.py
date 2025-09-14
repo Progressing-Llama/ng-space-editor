@@ -1,5 +1,6 @@
-import flet as ft
 
+import flet as ft
+from flet_textfield_extras import FletTextfieldExtras
 
 class EditorArea(ft.Container):
     def __init__(self, on_file_status_change=None):
@@ -37,12 +38,12 @@ class EditorArea(ft.Container):
     
     def add_new_tab(self, filename, content="", file_path=None):
         """Add a new tab with the given filename and content"""
-        text_field = ft.TextField(
-            value=content,
-            multiline=True,
-            expand=True,
-            border_color=ft.Colors.TRANSPARENT,
-            content_padding=10,
+        text_field = FletTextfieldExtras(
+                value=content,
+                multiline=True,
+                expand=True,
+                border_color=ft.Colors.TRANSPARENT,
+                content_padding=10,
         )
         
         # Create prediction dropdown (initially hidden)
@@ -119,7 +120,7 @@ class EditorArea(ft.Container):
         """Get text from current tab"""
         if self.tabs.tabs:
             active_tab = self.tabs.tabs[self.tabs.selected_index]
-            text_field = active_tab.content
+            text_field = active_tab.content.controls[0]
             return text_field.value if hasattr(text_field, 'value') else ""
         return ""
     
@@ -196,6 +197,8 @@ class EditorArea(ft.Container):
                 # Already has closing bracket, hide dropdown
                 container.visible = False
                 container.update()
+
+            text_field.set_cursor_position(0)
         else:
             # No V( found, hide dropdown
             container.visible = False

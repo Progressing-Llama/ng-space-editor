@@ -83,6 +83,7 @@ class MainApp(ft.Container):
         original_text = self.get_editor_text()
 
         control_cmd_text = get_text_between(original_text, ".control", ".endc")
+        print(original_text)
         modified_text = "\nset hcopydevtype=svg\n"
 
         for cmd in control_cmd_text.splitlines():
@@ -99,6 +100,11 @@ class MainApp(ft.Container):
         self.modified_text = replace_text_between(original_text, ".control", ".endc", modified_text)
 
         print(self.modified_text)
+
+        self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index].content.controls[0].set_cursor_position(10)
+        self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index].content.controls[0].update()
+        self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index].content.controls[0].focus()
+        print(self.editor_area.tabs.tabs[self.editor_area.tabs.selected_index].content.controls[0].cursor)
         
         self.show_image_pane(e)
         self.console_pane.show()
@@ -145,6 +151,8 @@ class MainApp(ft.Container):
         """Get the current text from the active editor tab"""
         if self.modified_text is not None:
             return self.modified_text
+
+        print(self.editor_area.get_current_tab_text())
         return self.editor_area.get_current_tab_text()
     
     def save_current_file(self, e=None):

@@ -144,7 +144,7 @@ class ImagePane(ft.Container):
         
         try:
             # Look for simulation_results.csv in the working directory from main app
-            working_dir = os.getcwd()
+            working_dir = os.path.join(os.getcwd(), "tmp")
             csv_path = os.path.join(working_dir, "simulation_results.csv")
             if not os.path.exists(csv_path):
                 self.plot_stack.controls[0].content = ft.Text(
